@@ -1,0 +1,217 @@
+{
+  "master": {
+    "tasks": [
+      {
+        "id": 1,
+        "title": "Setup Backend Infrastructure and Core Dependencies",
+        "description": "Initialize FastAPI backend with PostgreSQL database, Redis cache, and Docker configuration following the specified tech stack",
+        "status": "pending",
+        "dependencies": [],
+        "priority": "high",
+        "details": "Create FastAPI project structure with SQLAlchemy models for sessions, resume_versions, skills, cost_logs, and templates tables. Setup PostgreSQL database with proper migrations. Configure Redis for caching. Create Docker containers for development environment. Install core dependencies: FastAPI, SQLAlchemy, Redis, PyPDF2, python-docx, reportlab. Setup environment configuration with python-dotenv.",
+        "testStrategy": "Unit tests for database models and connections. Integration tests for API startup. Docker container health checks.",
+        "subtasks": []
+      },
+      {
+        "id": 2,
+        "title": "Implement LLM Provider Abstraction Layer",
+        "description": "Create unified interface for multiple LLM providers (OpenAI, Anthropic, Google, xAI) with cost tracking and rate limiting",
+        "status": "pending",
+        "dependencies": [
+          1
+        ],
+        "priority": "high",
+        "details": "Implement BaseLLMProvider abstract class with methods for generate(), calculate_cost(), get_token_limits(). Create concrete implementations for OpenAI, Anthropic, Google, and xAI providers. Add automatic fallback logic, retry mechanisms, and rate limiting. Implement cost tracking with token counting. Support configuration via YAML for model selection per agent.",
+        "testStrategy": "Unit tests for each provider implementation. Mock tests for API failures and retries. Cost calculation accuracy tests.",
+        "subtasks": []
+      },
+      {
+        "id": 3,
+        "title": "Develop PDF Resume Parsing and JSON Conversion",
+        "description": "Build robust PDF parsing system to extract resume content into structured JSON format",
+        "status": "pending",
+        "dependencies": [
+          1
+        ],
+        "priority": "high",
+        "details": "Use PyPDF2 for PDF text extraction. Implement intelligent parsing to identify sections (contact, summary, experience, education, skills). Create structured JSON schema matching the specified format with metadata, confidence scores, and modification tracking. Handle various resume formats and layouts. Add validation for extracted data quality.",
+        "testStrategy": "Unit tests with sample resumes of different formats. Validation tests for JSON schema compliance. Edge case testing for malformed PDFs.",
+        "subtasks": []
+      },
+      {
+        "id": 4,
+        "title": "Create Research Agent for Company Intelligence",
+        "description": "Implement research agent to gather company information from websites, LinkedIn, and news sources",
+        "status": "pending",
+        "dependencies": [
+          2
+        ],
+        "priority": "medium",
+        "details": "Build web scraping capabilities for company websites and LinkedIn pages. Integrate news article search with configurable time limits. Implement confidence scoring for conflicting information. Add caching mechanism for session-based research results. Create lightweight research scope with cost optimization. Include timeout handling and error recovery.",
+        "testStrategy": "Unit tests for web scraping functions. Mock tests for external API failures. Validation tests for research result quality and confidence scores.",
+        "subtasks": []
+      },
+      {
+        "id": 5,
+        "title": "Implement Skills Matcher Agent",
+        "description": "Build agent to analyze job requirements and match them against resume skills with synonym detection",
+        "status": "pending",
+        "dependencies": [
+          2,
+          3
+        ],
+        "priority": "medium",
+        "details": "Parse job descriptions to extract required skills and qualifications. Implement skill synonym detection and related competency mapping. Calculate skill match percentage between job requirements and resume. Prioritize skills by relevance and frequency in job posting. Create skills repository for session-based learning and suggestion system.",
+        "testStrategy": "Unit tests for skill extraction algorithms. Validation tests for synonym matching accuracy. Performance tests for large job descriptions.",
+        "subtasks": []
+      },
+      {
+        "id": 6,
+        "title": "Develop Experience Optimizer Agent",
+        "description": "Create agent to rewrite work experiences emphasizing relevant achievements with ATS optimization",
+        "status": "pending",
+        "dependencies": [
+          4,
+          5
+        ],
+        "priority": "medium",
+        "details": "Implement content rewriting logic that maintains factual accuracy while optimizing for job relevance. Incorporate research insights and matched skills into experience descriptions. Add ATS keyword placement optimization. Ensure consistent tone and style across all experience entries. Include confidence scoring for each modification.",
+        "testStrategy": "Unit tests for content rewriting logic. Validation tests for factual accuracy preservation. ATS compatibility scoring tests.",
+        "subtasks": []
+      },
+      {
+        "id": 7,
+        "title": "Build Gap Identifier Agent with Interactive Questionnaire",
+        "description": "Implement agent to identify missing qualifications and generate targeted questions for users",
+        "status": "pending",
+        "dependencies": [
+          5
+        ],
+        "priority": "medium",
+        "details": "Analyze job requirements against resume content to identify gaps. Generate specific, contextual questions grouped by category. Rank gaps by importance (critical/nice-to-have). Provide example responses and industry-standard descriptions. Build user-friendly questionnaire interface with progress tracking. Update skill repository with user responses.",
+        "testStrategy": "Unit tests for gap analysis algorithms. User experience tests for questionnaire flow. Validation tests for question quality and relevance.",
+        "subtasks": []
+      },
+      {
+        "id": 8,
+        "title": "Create Quality Assurance Agent with Validation System",
+        "description": "Develop comprehensive QA agent to validate content quality, ATS compatibility, and trigger rework when needed",
+        "status": "pending",
+        "dependencies": [
+          6,
+          7
+        ],
+        "priority": "high",
+        "details": "Implement factual consistency validation against base resume. Add tone and style consistency checks. Create grammar and spelling verification. Build ATS compatibility scoring with keyword density analysis. Assign confidence scores to all sections. Implement automatic rework triggering for low-confidence content (<70%). Limit to maximum 2 rework iterations per section.",
+        "testStrategy": "Unit tests for each validation component. Integration tests for rework triggering logic. Quality benchmarking against manual reviews.",
+        "subtasks": []
+      },
+      {
+        "id": 9,
+        "title": "Implement Agent Orchestration with LangGraph",
+        "description": "Build sophisticated workflow orchestration managing parallel and sequential agent execution",
+        "status": "pending",
+        "dependencies": [
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "priority": "high",
+        "details": "Use LangGraph to orchestrate multi-agent workflow. Implement parallel execution for Research Agent, Skills Matcher, and initial Gap Identifier scan. Manage sequential dependencies for Experience Optimizer and QA Agent. Add error handling, timeout management, and retry logic. Include progress tracking and status updates. Implement configurable agent parameters and cost budgets.",
+        "testStrategy": "Integration tests for complete workflow execution. Error handling tests for agent failures. Performance tests for parallel execution efficiency.",
+        "subtasks": []
+      },
+      {
+        "id": 10,
+        "title": "Develop Template System and Document Generation",
+        "description": "Create comprehensive template system with multiple formats and automatic document generation in PDF/DOCX",
+        "status": "pending",
+        "dependencies": [
+          8,
+          9
+        ],
+        "priority": "medium",
+        "details": "Build template management system with industry-specific and role-specific templates. Implement dynamic content insertion maintaining formatting integrity. Create automatic overflow handling for one-page constraint. Add font and spacing optimization. Generate both PDF and DOCX formats using reportlab and python-docx. Include template selection based on industry/role analysis.",
+        "testStrategy": "Unit tests for template rendering. Format compatibility tests for PDF and DOCX output. Layout tests for content overflow handling.",
+        "subtasks": []
+      },
+      {
+        "id": 11,
+        "title": "Build Cover Letter Agent",
+        "description": "Implement specialized agent for generating personalized cover letters aligned with resume content",
+        "status": "pending",
+        "dependencies": [
+          4,
+          6
+        ],
+        "priority": "medium",
+        "details": "Create cover letter generation logic incorporating company research findings. Ensure alignment with resume content and consistent voice. Follow business letter formatting standards. Implement personalization based on job requirements and company culture. Add template variations for different industries and roles.",
+        "testStrategy": "Unit tests for cover letter generation logic. Content alignment tests with corresponding resumes. Quality assessment tests for personalization effectiveness.",
+        "subtasks": []
+      },
+      {
+        "id": 12,
+        "title": "Develop React Frontend with File Upload and User Interface",
+        "description": "Create comprehensive React frontend with file upload, template selection, questionnaire, and download interfaces",
+        "status": "pending",
+        "dependencies": [
+          9,
+          10
+        ],
+        "priority": "medium",
+        "details": "Build React application with Material-UI or Ant Design components. Implement file upload interface using react-dropzone for PDF resumes. Create job description input form with validation. Build template selection interface with previews. Develop gap identifier questionnaire with grouped questions, progress indicators, and example responses. Add cost summary display and download interface for generated documents.",
+        "testStrategy": "Unit tests for React components. Integration tests for file upload functionality. User experience tests for complete workflow. Cross-browser compatibility tests.",
+        "subtasks": []
+      },
+      {
+        "id": 13,
+        "title": "Implement Cost Tracking and Analytics System",
+        "description": "Build comprehensive cost tracking system with provider-level breakdown and session analytics",
+        "status": "pending",
+        "dependencies": [
+          2,
+          9
+        ],
+        "priority": "medium",
+        "details": "Implement detailed cost logging per agent and LLM provider. Create session-level cost aggregation with real-time updates. Build cost breakdown visualization and historical reporting. Add configurable cost limits per session and automatic warnings. Include cost optimization recommendations and provider performance analytics.",
+        "testStrategy": "Unit tests for cost calculation accuracy. Integration tests for real-time cost tracking. Performance tests for cost data aggregation.",
+        "subtasks": []
+      },
+      {
+        "id": 14,
+        "title": "Create FastAPI Endpoints and Backend Integration",
+        "description": "Implement comprehensive REST API endpoints connecting frontend to backend agent system",
+        "status": "pending",
+        "dependencies": [
+          9,
+          12
+        ],
+        "priority": "high",
+        "details": "Build FastAPI endpoints for resume upload, job description processing, generation status tracking, questionnaire handling, and document download. Implement proper error handling, validation, and response formatting. Add session management and CORS configuration. Include API documentation with OpenAPI/Swagger. Integrate with agent orchestration system.",
+        "testStrategy": "Unit tests for each API endpoint. Integration tests for complete API workflow. Load testing for concurrent requests. API documentation validation.",
+        "subtasks": []
+      },
+      {
+        "id": 15,
+        "title": "Implement System Integration and End-to-End Testing",
+        "description": "Complete system integration with comprehensive testing, performance optimization, and deployment preparation",
+        "status": "pending",
+        "dependencies": [
+          13,
+          14
+        ],
+        "priority": "high",
+        "details": "Integrate all system components into cohesive application. Implement comprehensive logging with structured JSON format. Add monitoring metrics for resume generation success rates, performance, and costs. Perform load testing and performance optimization. Create deployment documentation and environment setup guides. Implement health checks and error recovery mechanisms.",
+        "testStrategy": "End-to-end integration tests covering complete user journeys. Performance testing under load. Security testing for file uploads and API endpoints. Deployment testing in staging environment.",
+        "subtasks": []
+      }
+    ],
+    "metadata": {
+      "created": "2025-08-22T06:01:25.800Z",
+      "updated": "2025-08-22T06:01:25.800Z",
+      "description": "Tasks for master context"
+    }
+  }
+}
