@@ -1,0 +1,423 @@
+# Testing Strategy PRD: AI-Powered Resume Builder System
+
+## Executive Summary
+
+This document outlines a comprehensive testing strategy for the AI-Powered Resume Builder system. The project currently has framework components in place but requires systematic testing to identify and fix broken functionality while establishing robust test coverage for both frontend (React TypeScript) and backend (FastAPI Python) components.
+
+## Project Context
+
+### Current State Analysis
+- Backend: FastAPI with SQLAlchemy, PostgreSQL, Redis caching
+- Frontend: React 19 with TypeScript, Material-UI, React Query
+- Architecture: Multi-agent AI system for resume tailoring
+- Current Issues: More functionality broken than working
+- Developer Context: LLM assistance required for React development
+
+### Testing Framework Requirements
+- Primary Tool: Playwright for browser automation (per MCP research)
+- Backend Testing: Pytest with FastAPI TestClient
+- Frontend Testing: Jest + React Testing Library + Playwright
+- Environment: WSL2 compatibility required
+- MCP Integration: Leverage Microsoft Playwright MCP server
+
+## Testing Strategy Phases
+
+### Phase 1: Foundation and Infrastructure Setup
+
+#### 1.1 Test Environment Configuration
+**Objective**: Establish reliable testing infrastructure with Playwright integration
+**Priority**: Critical - Must complete before other phases
+
+**Requirements**:
+- Configure Playwright for WSL2 environment with all browsers (Chrome, Firefox, WebKit)
+- Set up Microsoft Playwright MCP server integration
+- Create docker-compose.test.yml for isolated test database
+- Configure test environment variables and secrets management
+- Set up CI/CD pipeline test configuration
+
+**Acceptance Criteria**:
+- Playwright can launch all three browsers in WSL2
+- MCP server responds to basic browser automation commands
+- Test database runs in isolation from development data
+- Environment variables load correctly for all test scenarios
+- Basic smoke test can run end-to-end without errors
+
+#### 1.2 Test Data and Fixture Management
+**Objective**: Create reusable test data for consistent testing
+**Priority**: High - Enables all subsequent testing
+
+**Requirements**:
+- Create sample resume PDFs with known content for parsing tests
+- Generate realistic job description fixtures covering various industries
+- Build mock LLM provider responses for deterministic testing
+- Set up database fixtures with user sessions and resume versions
+- Create template fixtures for document generation testing
+
+**Acceptance Criteria**:
+- At least 5 different resume PDF fixtures with varying complexity
+- 10+ job description fixtures covering different roles/industries
+- Mock responses for all LLM providers (OpenAI, Anthropic, Google, etc.)
+- Database can be reset to known state before each test suite
+- All fixtures load within 2 seconds for fast test execution
+
+#### 1.3 API Health and Smoke Tests
+**Objective**: Verify basic API functionality and identify critical failures
+**Priority**: Critical - Establishes baseline functionality
+
+**Requirements**:
+- Test all API endpoints return expected HTTP status codes
+- Verify database connectivity and basic CRUD operations
+- Test Redis caching functionality and connection stability
+- Validate OpenAPI documentation accuracy
+- Test basic authentication and session management
+
+**Acceptance Criteria**:
+- All documented API endpoints return 2xx status for valid requests
+- Database operations complete without connection errors
+- Redis can store and retrieve session data reliably
+- OpenAPI schema validates against actual endpoint responses
+- Session tokens can be created, validated, and expired correctly
+
+### Phase 2: Backend Service Validation
+
+#### 2.1 Document Processing Pipeline Tests
+**Objective**: Verify PDF parsing and document generation functionality
+**Priority**: Critical - Core business logic
+
+**Requirements**:
+- Test PDF resume parsing with various formats and layouts
+- Verify JSON schema validation for parsed resume data
+- Test document generation (PDF and DOCX) with all templates
+- Validate error handling for corrupted or invalid files
+- Test memory management for large file processing
+
+**Acceptance Criteria**:
+- Parser correctly extracts information from 95% of common resume formats
+- Generated documents maintain proper formatting and content
+- Invalid files return appropriate error messages without crashes
+- Memory usage remains below 500MB for typical resume processing
+- Processing completes within 30 seconds for standard resumes
+
+#### 2.2 LLM Provider Integration Tests
+**Objective**: Ensure reliable AI service integration with fallback handling
+**Priority**: High - Critical for AI functionality
+
+**Requirements**:
+- Test each LLM provider (OpenAI, Anthropic, Google, XAI) integration
+- Verify cost tracking and quota management functionality
+- Test fallback mechanisms when primary providers fail
+- Validate prompt templating and response parsing
+- Test rate limiting and retry logic
+
+**Acceptance Criteria**:
+- All configured LLM providers can complete sample requests
+- Cost tracking accurately records API usage and costs
+- Fallback providers activate within 10 seconds of primary failure
+- Responses are parsed correctly into expected data structures
+- Rate limits are respected and retries function properly
+
+#### 2.3 Multi-Agent Workflow Testing
+**Objective**: Validate orchestrated AI agent interactions
+**Priority**: High - Complex business logic validation
+
+**Requirements**:
+- Test gap identifier agent with various resume/job combinations
+- Verify experience optimizer agent output quality and format
+- Test cover letter generation agent with different templates
+- Validate research agent integration with external APIs
+- Test workflow orchestrator coordination between agents
+
+**Acceptance Criteria**:
+- Gap analysis identifies missing skills accurately (>80% precision)
+- Experience optimization maintains factual accuracy while improving presentation
+- Cover letters are coherent and tailored to job requirements
+- Research data is current and relevant to job/company context
+- Workflow completes all steps without agent coordination failures
+
+#### 2.4 Data Persistence and Session Management
+**Objective**: Ensure reliable data storage and user session handling
+**Priority**: Medium - Supporting infrastructure
+
+**Requirements**:
+- Test database schema migrations and rollbacks
+- Verify session persistence across server restarts
+- Test concurrent user session handling
+- Validate data cleanup and retention policies
+- Test backup and restore functionality
+
+**Acceptance Criteria**:
+- Schema migrations complete without data loss
+- Sessions remain valid for configured duration (2 hours default)
+- System handles 50+ concurrent sessions without degradation
+- Old sessions and data are cleaned up according to policy
+- Database can be restored from backup within 15 minutes
+
+### Phase 3: Frontend Component and Integration Testing
+
+#### 3.1 React Component Unit Testing
+**Objective**: Validate individual component behavior and rendering
+**Priority**: High - Foundation for frontend stability
+
+**Requirements**:
+- Test all major components (FileUpload, TemplateCard, QuestionCard, etc.)
+- Verify component props handling and state management
+- Test error boundary functionality and error state rendering
+- Validate Material-UI theme integration and responsive design
+- Test React Query integration and loading states
+
+**Acceptance Criteria**:
+- All components render without errors in isolation
+- Props are properly typed and validated (TypeScript compliance)
+- Error states display appropriate messages to users
+- Components adapt correctly to mobile and desktop viewports
+- Loading and error states from React Query display properly
+
+#### 3.2 Form Validation and User Input Testing
+**Objective**: Ensure robust user input handling and validation
+**Priority**: High - Critical user experience
+
+**Requirements**:
+- Test file upload component with various file types and sizes
+- Verify form validation for job description input (length, format)
+- Test questionnaire form with required/optional field handling
+- Validate real-time feedback and error messages
+- Test accessibility features (screen reader, keyboard navigation)
+
+**Acceptance Criteria**:
+- Only valid file types (PDF) are accepted for resume upload
+- Job description validation prevents submission of invalid content
+- Form errors are clear, specific, and actionable for users
+- All interactive elements are accessible via keyboard
+- Screen readers can navigate and understand form structure
+
+#### 3.3 Navigation and Routing Tests
+**Objective**: Verify user flow navigation and state persistence
+**Priority**: Medium - User experience continuity
+
+**Requirements**:
+- Test React Router navigation between all pages
+- Verify browser back/forward button functionality
+- Test URL state persistence and deep linking
+- Validate navigation guards for incomplete workflows
+- Test navigation with various browser configurations
+
+**Acceptance Criteria**:
+- All navigation links work correctly and update URL
+- Browser navigation preserves application state appropriately
+- Direct URL access to workflow steps works when state exists
+- Users cannot skip required steps in the workflow
+- Navigation works in major browsers (Chrome, Firefox, Safari)
+
+#### 3.4 API Integration from Frontend
+**Objective**: Validate frontend-backend communication and data flow
+**Priority**: Critical - End-to-end functionality
+
+**Requirements**:
+- Test all API calls from frontend components
+- Verify error handling for failed API requests
+- Test loading states and user feedback during API calls
+- Validate data transformation between frontend and backend
+- Test optimistic updates and cache invalidation
+
+**Acceptance Criteria**:
+- API calls complete successfully with proper error handling
+- Users receive appropriate feedback during long-running operations
+- Network errors display helpful retry options
+- Data consistency is maintained between frontend cache and backend
+- Cache updates correctly when data changes on backend
+
+### Phase 4: End-to-End User Journey Testing
+
+#### 4.1 Complete Resume Tailoring Workflow
+**Objective**: Validate the core user journey from upload to download
+**Priority**: Critical - Primary user value
+
+**Requirements**:
+- Test full workflow: upload resume → add job description → select template → complete questionnaire → download results
+- Verify data persistence across all workflow steps
+- Test error recovery at each step of the workflow
+- Validate document quality and accuracy of generated output
+- Test workflow with different user personas and use cases
+
+**Acceptance Criteria**:
+- Complete workflow can be executed without errors
+- Generated resume accurately reflects user input and job requirements
+- Download functionality works for both PDF and DOCX formats
+- User can return to previous steps and modify inputs
+- Workflow completes within 5 minutes for typical use cases
+
+#### 4.2 Multi-Session and Persistence Testing
+**Objective**: Ensure user work is preserved across sessions
+**Priority**: Medium - User experience enhancement
+
+**Requirements**:
+- Test session restoration after browser closure
+- Verify work-in-progress is saved automatically
+- Test multiple concurrent sessions for same user
+- Validate session expiration handling
+- Test cross-device session sharing (if applicable)
+
+**Acceptance Criteria**:
+- User can resume interrupted workflow from same point
+- No data loss occurs during normal session management
+- Multiple browser tabs/windows handle same session gracefully
+- Session expiration provides clear notification and recovery options
+- Cross-device access works if user authentication is implemented
+
+#### 4.3 Template Selection and Customization Testing
+**Objective**: Verify template system functionality and output quality
+**Priority**: High - Key differentiation feature
+
+**Requirements**:
+- Test all available resume templates with various content types
+- Verify template customization options and preview functionality
+- Test responsive design of template preview
+- Validate template switching preserves content
+- Test template-specific formatting and style consistency
+
+**Acceptance Criteria**:
+- All templates render correctly with user's resume content
+- Template preview accurately represents final output
+- Template switching maintains all user content and selections
+- Generated documents match template preview appearance
+- Templates work with various content lengths and structures
+
+#### 4.4 Gap Analysis and Questionnaire Flow Testing
+**Objective**: Validate AI-driven questionnaire and improvement suggestions
+**Priority**: High - AI-powered feature validation
+
+**Requirements**:
+- Test gap analysis accuracy across different resume/job combinations
+- Verify questionnaire dynamically adjusts based on identified gaps
+- Test user response handling and integration into final resume
+- Validate question quality and relevance
+- Test skip/optional question handling
+
+**Acceptance Criteria**:
+- Gap analysis identifies relevant skill/experience gaps
+- Questions are clear, relevant, and help address identified gaps
+- User responses are incorporated meaningfully into final resume
+- Users can skip questions without breaking the workflow
+- Questionnaire adapts appropriately to different industries/roles
+
+### Phase 5: Performance, Accessibility, and Quality Assurance
+
+#### 5.1 Performance Testing and Optimization
+**Objective**: Ensure system performs well under realistic load
+**Priority**: Medium - Production readiness
+
+**Requirements**:
+- Test frontend page load times and bundle size optimization
+- Verify backend API response times under normal load
+- Test concurrent user handling (10-50 simultaneous users)
+- Validate memory usage and potential memory leaks
+- Test database query performance with realistic data volumes
+
+**Acceptance Criteria**:
+- Frontend pages load within 3 seconds on typical connections
+- API responses complete within 2 seconds for standard operations
+- System handles 25 concurrent users without degradation
+- Memory usage remains stable over extended operation
+- Database queries execute within 500ms for typical operations
+
+#### 5.2 Accessibility Testing and WCAG Compliance
+**Objective**: Ensure application is accessible to users with disabilities
+**Priority**: Medium - Inclusive design requirement
+
+**Requirements**:
+- Test keyboard navigation for all interactive elements
+- Verify screen reader compatibility with all content
+- Test color contrast ratios meet WCAG 2.1 AA standards
+- Validate focus management and skip links
+- Test with assistive technology (screen magnifiers, voice control)
+
+**Acceptance Criteria**:
+- All functionality is accessible via keyboard alone
+- Screen readers can interpret and navigate all content
+- Color contrast meets or exceeds WCAG 2.1 AA requirements
+- Focus indicators are clearly visible and logical
+- Application works with common assistive technologies
+
+#### 5.3 Cross-Browser and Device Testing
+**Objective**: Ensure consistent experience across platforms
+**Priority**: Medium - Broad user support
+
+**Requirements**:
+- Test functionality in Chrome, Firefox, Safari, and Edge
+- Verify responsive design on mobile, tablet, and desktop viewports
+- Test touch interactions on mobile devices
+- Validate file upload/download on different devices
+- Test with various operating systems (Windows, macOS, Linux)
+
+**Acceptance Criteria**:
+- Core functionality works identically across major browsers
+- Layout adapts appropriately to different screen sizes
+- Touch interactions work naturally on mobile devices
+- File operations work reliably across different platforms
+- No browser-specific bugs prevent workflow completion
+
+#### 5.4 Security and Data Handling Testing
+**Objective**: Validate secure handling of user data and documents
+**Priority**: High - Trust and compliance requirement
+
+**Requirements**:
+- Test file upload security (file type validation, malware scanning)
+- Verify data encryption in transit and at rest
+- Test session security and token handling
+- Validate input sanitization and SQL injection prevention
+- Test data deletion and privacy compliance
+
+**Acceptance Criteria**:
+- Malicious files are rejected and cannot compromise system
+- All data transmission uses HTTPS with proper certificate validation
+- Session tokens are secure and cannot be easily compromised
+- User inputs are properly sanitized and validated
+- User data can be completely deleted upon request
+
+## Implementation Strategy
+
+### AI-Assisted Development Approach
+Each testing task will be designed for implementation with AI assistance, including:
+- Clear context about React concepts needed for each task
+- Specific Playwright automation patterns to follow
+- Code templates and examples for common testing scenarios
+- Debugging guides for common issues in WSL environment
+
+### Testing Tool Integration
+- **Playwright MCP Server**: Primary browser automation tool
+- **Frontend Testing MCP**: Automated test generation for React components
+- **TaskMaster AI**: Orchestration and progress tracking
+- **Research Integration**: Use Perplexity for testing best practices
+
+### Success Metrics
+- **Test Coverage**: >80% code coverage for critical paths
+- **Reliability**: <5% test flakiness rate
+- **Performance**: Test suite completes within 15 minutes
+- **Maintainability**: Tests remain valid through code changes
+
+## Risk Mitigation
+
+### Technical Risks
+- WSL2 browser compatibility issues → Early Playwright setup validation
+- LLM API rate limiting → Comprehensive mocking strategy
+- Frontend complexity for non-React developer → Detailed AI assistance prompts
+
+### Execution Risks
+- Test maintenance overhead → Focus on stable selectors and robust patterns
+- Environment configuration complexity → Docker-based test isolation
+- Long test execution times → Parallel execution and selective testing
+
+## Dependencies and Prerequisites
+
+### Infrastructure Requirements
+- WSL2 with Ubuntu 20.04+
+- Docker and docker-compose installed
+- Node.js 20+ and Python 3.9+
+- Sufficient disk space for browser dependencies (2GB+)
+
+### API Access Requirements
+- LLM provider API keys for testing (can use lower-tier models)
+- Test database with appropriate permissions
+- Redis instance for caching tests
+
+This comprehensive testing strategy provides a methodical approach to identifying and fixing broken functionality while establishing robust test coverage for both frontend and backend components. Each phase builds upon previous work, ensuring a solid foundation for reliable system operation.
