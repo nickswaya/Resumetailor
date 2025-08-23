@@ -1,0 +1,67 @@
+providers:
+  openai:
+    enabled: true
+    rate_limit_per_minute: 100
+    role_models:
+      analyzer: gpt-4o
+      generator: gpt-4o-mini
+      reviewer: gpt-4-turbo
+
+  anthropic:
+    enabled: true
+    rate_limit_per_minute: 100
+    role_models:
+      analyzer: claude-3-5-sonnet-20241022
+      generator: claude-3-5-haiku-20241022
+      reviewer: claude-3-5-sonnet-20241022
+
+  google:
+    enabled: true
+    rate_limit_per_minute: 100
+    role_models:
+      analyzer: gemini-1.5-pro
+      generator: gemini-1.5-flash
+      reviewer: gemini-1.5-pro
+
+  xai:
+    enabled: false  # Disabled by default until API is stable
+    rate_limit_per_minute: 100
+    role_models:
+      analyzer: grok-beta
+      generator: grok-beta
+      reviewer: grok-beta
+
+fallback_order:
+  - openai
+  - anthropic
+  - google
+  - xai
+
+retry_settings:
+  max_retries: 3
+  base_delay: 1.0
+  max_delay: 60.0
+
+cost_limits:
+  daily_limit: 10.0    # $10 per day
+  session_limit: 1.0   # $1 per session
+
+# Role-specific settings
+roles:
+  analyzer:
+    description: "Analyzes job descriptions and resumes for skill extraction"
+    preferred_providers: ["openai", "anthropic"]
+    max_tokens: 2000
+    temperature: 0.3
+
+  generator:
+    description: "Generates tailored resume content"
+    preferred_providers: ["anthropic", "openai"]
+    max_tokens: 4000
+    temperature: 0.7
+
+  reviewer:
+    description: "Reviews and validates generated content"
+    preferred_providers: ["openai", "anthropic"]
+    max_tokens: 2000
+    temperature: 0.2

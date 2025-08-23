@@ -1,0 +1,60 @@
+# FastAPI and core dependencies
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+python-multipart==0.0.6
+
+# Database
+sqlalchemy==2.0.23
+psycopg2-binary==2.9.9
+alembic==1.12.1
+
+# Caching
+redis==5.0.1
+hiredis==2.2.3
+
+# Document processing
+PyPDF2==3.0.1
+python-docx==1.1.0
+reportlab==4.0.7
+
+# Configuration and environment
+python-dotenv==1.0.0
+pydantic-settings==2.0.3
+
+# Testing
+pytest==7.4.3
+pytest-asyncio==0.21.1
+httpx==0.25.2
+
+# Security
+passlib[bcrypt]==1.7.4
+python-jose[cryptography]==3.3.0
+
+# Utilities
+python-dateutil==2.8.2
+email-validator==2.1.0
+
+# LLM Providers
+openai==1.54.3
+anthropic==0.40.0
+google-generativeai==0.8.3
+tiktoken==0.8.0
+httpx==0.25.2
+
+# Configuration
+PyYAML==6.0.1
+
+# Web scraping and research
+beautifulsoup4==4.12.2
+aiohttp==3.9.1
+selenium==4.16.0
+requests==2.31.0
+
+# LangGraph for agent orchestration
+langgraph==0.2.50
+
+# System monitoring
+psutil==5.9.6
+
+# Load testing
+locust==2.17.0
