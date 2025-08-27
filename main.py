@@ -19,7 +19,8 @@ from app.routes import (
     templates_router,
     documents_router,
     sessions_router,
-    gap_identifier_router
+    gap_identifier_router,
+    manual_entry_router
 )
 from app.utils.logger import setup_logging, log_with_context, get_correlation_id
 from app.middleware.logging_middleware import (
@@ -167,6 +168,7 @@ async def liveness_check():
 # Include API routers
 app.include_router(sessions_router, prefix=f"{settings.API_V1_STR}", tags=["sessions"])
 app.include_router(resume_router, prefix=f"{settings.API_V1_STR}", tags=["resume"])
+app.include_router(manual_entry_router, prefix=f"{settings.API_V1_STR}", tags=["manual-entry"])
 app.include_router(gap_identifier_router, prefix=f"{settings.API_V1_STR}", tags=["gap-identifier"])
 app.include_router(questionnaire_router, prefix=f"{settings.API_V1_STR}", tags=["questionnaire"])
 app.include_router(templates_router, prefix=f"{settings.API_V1_STR}", tags=["templates"])

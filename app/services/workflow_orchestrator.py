@@ -484,8 +484,18 @@ class ResumeWorkflowOrchestrator:
                 session_id=state["session_id"]
             )
             
-            # Extract resume skills (simplified - would need proper resume parsing)
-            resume_skills = state["resume_data"].get("skills", [])
+            # Extract resume skills and convert to strings for matcher
+            skills_data = state["resume_data"].get("skills", [])
+            resume_skills = []
+            
+            # Convert skill objects to strings
+            for skill in skills_data:
+                if isinstance(skill, dict) and "name" in skill:
+                    resume_skills.append(skill["name"])
+                elif isinstance(skill, str):
+                    resume_skills.append(skill)
+            
+            logger.info(f"Extracted {len(resume_skills)} skills for matching: {resume_skills[:5]}")
             
             # Match skills
             return await self.skills_matcher.match_skills(

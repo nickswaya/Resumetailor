@@ -1,0 +1,11 @@
+# Task ID: 6
+# Title: Develop Experience Optimizer Agent
+# Status: done
+# Dependencies: 4, 5
+# Priority: medium
+# Description: Create agent to rewrite work experiences emphasizing relevant achievements with ATS optimization
+# Details:
+Implement content rewriting logic that maintains factual accuracy while optimizing for job relevance. Incorporate research insights and matched skills into experience descriptions. Add ATS keyword placement optimization. Ensure consistent tone and style across all experience entries. Include confidence scoring for each modification.
+
+# Test Strategy:
+Unit tests for content rewriting logic. Validation tests for factual accuracy preservation. ATS compatibility scoring tests.

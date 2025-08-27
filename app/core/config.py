@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     ANTHROPIC_API_KEY: Optional[str] = None
     GOOGLE_API_KEY: Optional[str] = None
     XAI_API_KEY: Optional[str] = None
+    API_LAYER_KEY: Optional[str] = None
     
     # Email (for future implementation)
     SMTP_HOST: Optional[str] = None

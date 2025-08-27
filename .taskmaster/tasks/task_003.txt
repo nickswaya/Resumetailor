@@ -1,0 +1,11 @@
+# Task ID: 3
+# Title: Develop PDF Resume Parsing and JSON Conversion
+# Status: done
+# Dependencies: 1
+# Priority: high
+# Description: Build robust PDF parsing system to extract resume content into structured JSON format
+# Details:
+Use PyPDF2 for PDF text extraction. Implement intelligent parsing to identify sections (contact, summary, experience, education, skills). Create structured JSON schema matching the specified format with metadata, confidence scores, and modification tracking. Handle various resume formats and layouts. Add validation for extracted data quality.
+
+# Test Strategy:
+Unit tests with sample resumes of different formats. Validation tests for JSON schema compliance. Edge case testing for malformed PDFs.

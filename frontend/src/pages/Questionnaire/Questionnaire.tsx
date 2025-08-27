@@ -48,6 +48,74 @@ const Questionnaire: React.FC = () => {
   const [sessionId] = useState(() => sessionStorage.getItem('workflowSessionId') || 'demo-session');
   const navigate = useNavigate();
 
+  // Load gap analysis and generate questionnaire
+  const { data: questionnaireData, isLoading: questionnaireLoading, error: questionnaireError } = useQuery({
+    queryKey: ['questionnaire', sessionId],
+    queryFn: async () => {
+      // First, check if we need to run gap analysis
+      console.log('=== DEBUGGING SESSION STORAGE ===');
+      console.log('All sessionStorage keys:', Object.keys(sessionStorage));
+      
+      const resumeData = sessionStorage.getItem('manualResumeData') || sessionStorage.getItem('parsedResumeData') || sessionStorage.getItem('resumeData');
+      const jobDescriptionData = sessionStorage.getItem('jobDescription');
+      
+      console.log('manualResumeData exists:', !!sessionStorage.getItem('manualResumeData'));
+      console.log('parsedResumeData exists:', !!sessionStorage.getItem('parsedResumeData'));
+      console.log('jobDescription exists:', !!sessionStorage.getItem('jobDescription'));
+      console.log('resumeData found:', !!resumeData);
+      console.log('jobDescriptionData found:', !!jobDescriptionData);
+      
+      if (!resumeData) {
+        console.error('Resume data is missing from sessionStorage');
+        throw new Error('Missing resume data - no manualResumeData or parsedResumeData found');
+      }
+      
+      if (!jobDescriptionData) {
+        console.error('Job description is missing from sessionStorage');
+        throw new Error('Missing job description');
+      }
+      
+      // Parse job description - it's stored as JSON object with description field
+      let jobDescription: string;
+      try {
+        const jobDataObject = JSON.parse(jobDescriptionData);
+        jobDescription = jobDataObject.description || jobDataObject;
+      } catch {
+        // If parsing fails, treat as plain string
+        jobDescription = jobDescriptionData;
+      }
+      
+      console.log('Resume data for gap analysis:', JSON.stringify(JSON.parse(resumeData), null, 2));
+      console.log('Job description for gap analysis:', jobDescription);
+      
+      // Run gap analysis first
+      const gapPayload = {
+        resume_data: JSON.parse(resumeData),
+        job_description: jobDescription,
+        session_id: sessionId
+      };
+      
+      console.log('=== GAP ANALYSIS REQUEST ===');
+      console.log('Payload:', JSON.stringify(gapPayload, null, 2));
+      console.log('API Base URL:', process.env.REACT_APP_API_BASE_URL || 'http://localhost:8000/api/v1');
+      console.log('Full endpoint URL:', `${process.env.REACT_APP_API_BASE_URL || 'http://localhost:8000/api/v1'}/questionnaire/analyze-gaps`);
+      
+      const gapAnalysisResult = await apiService.identifyGaps(gapPayload);
+      
+      console.log('Gap analysis result:', JSON.stringify(gapAnalysisResult, null, 2));
+      
+      // Then get the generated questionnaire
+      const questionnaireResult = await apiService.getQuestionnaire(sessionId);
+      
+      return {
+        gapAnalysis: gapAnalysisResult,
+        questionnaire: questionnaireResult
+      };
+    },
+    enabled: !!sessionId,
+    retry: 1
+  });
+
   // Load saved responses
   useEffect(() => {
     const savedResponses = sessionStorage.getItem('questionnaireResponses');
@@ -56,169 +124,67 @@ const Questionnaire: React.FC = () => {
     }
   }, []);
 
-  // Mock questionnaire data - in real app, this would come from the API
-  const mockQuestions: QuestionnaireQuestion[] = [
-    // Experience Questions
-    {
-      id: 'exp_1',
-      category: QuestionCategory.EXPERIENCE,
-      type: QuestionType.TEXTAREA,
-      question: 'Describe your most significant professional achievement',
-      description: 'Focus on quantifiable results and impact you made in your role.',
-      required: true,
-      examples: [
-        'Increased sales by 25% through implementing new customer relationship strategies',
-        'Led a team of 8 developers to deliver a critical project 2 weeks ahead of schedule',
-        'Reduced operational costs by $50k annually by optimizing workflow processes'
-      ],
-    },
-    {
-      id: 'exp_2',
-      category: QuestionCategory.EXPERIENCE,
-      type: QuestionType.MULTISELECT,
-      question: 'Which leadership activities have you been involved in?',
-      description: 'Select all that apply to your experience.',
-      required: false,
-      options: [
-        'Team management',
-        'Project leadership',
-        'Mentoring junior staff',
-        'Cross-functional collaboration',
-        'Client relationship management',
-        'Process improvement initiatives',
-        'Training and development',
-        'Strategic planning'
-      ],
-    },
-    
-    // Skills Questions
-    {
-      id: 'skills_1',
-      category: QuestionCategory.SKILLS,
-      type: QuestionType.TEXTAREA,
-      question: 'What specific skills or technologies do you want to highlight for this role?',
-      description: 'List technical and soft skills most relevant to the job description.',
-      required: true,
-      examples: [
-        'Python, machine learning, data analysis, SQL, AWS',
-        'Project management, Agile methodologies, team leadership, stakeholder communication',
-        'JavaScript, React, Node.js, database design, API development'
-      ],
-    },
-    {
-      id: 'skills_2',
-      category: QuestionCategory.SKILLS,
-      type: QuestionType.RATING,
-      question: 'How would you rate your overall fit for this position?',
-      description: 'Consider your skills, experience, and qualifications.',
-      required: true,
-    },
-    
-    // Achievements Questions
-    {
-      id: 'achievements_1',
-      category: QuestionCategory.ACHIEVEMENTS,
-      type: QuestionType.TEXTAREA,
-      question: 'Describe any awards, recognitions, or certifications relevant to this role',
-      description: 'Include professional certifications, industry awards, or internal recognition.',
-      required: false,
-      examples: [
-        'AWS Certified Solutions Architect, Employee of the Year 2023',
-        'PMP Certification, Led team that won Innovation Award',
-        'Published research paper in IEEE, Patent holder for process improvement'
-      ],
-    },
-    {
-      id: 'achievements_2',
-      category: QuestionCategory.ACHIEVEMENTS,
-      type: QuestionType.TEXT,
-      question: 'What is your proudest professional accomplishment?',
-      description: 'One sentence that captures your biggest career highlight.',
-      required: false,
-      examples: [
-        'Successfully launched a product that generated $2M in first-year revenue',
-        'Built and scaled a development team from 3 to 15 members',
-        'Implemented security protocols that prevented $500K in potential losses'
-      ],
-    },
-    
-    // Career Goals Questions
-    {
-      id: 'goals_1',
-      category: QuestionCategory.CAREER_GOALS,
-      type: QuestionType.TEXTAREA,
-      question: 'Why are you interested in this specific role and company?',
-      description: 'Explain your motivation and how this aligns with your career goals.',
-      required: true,
-      examples: [
-        'I am excited about the opportunity to lead data science initiatives at a company known for innovation',
-        'This role combines my passion for product development with my experience in user experience design',
-        'The company\'s mission to improve healthcare outcomes aligns with my values and experience'
-      ],
-    },
-    {
-      id: 'goals_2',
-      category: QuestionCategory.CAREER_GOALS,
-      type: QuestionType.SELECT,
-      question: 'What is your primary career objective for the next 2-3 years?',
-      required: true,
-      options: [
-        'Advance to senior leadership role',
-        'Develop deep technical expertise',
-        'Transition to new industry or function',
-        'Build and lead high-performing teams',
-        'Launch new products or services',
-        'Expand into international markets'
-      ],
-    },
-    
-    // Preferences Questions
-    {
-      id: 'pref_1',
-      category: QuestionCategory.PREFERENCES,
-      type: QuestionType.BOOLEAN,
-      question: 'Would you like to emphasize remote work experience?',
-      description: 'Highlight your ability to work effectively in remote or hybrid environments.',
-      required: false,
-    },
-    {
-      id: 'pref_2',
-      category: QuestionCategory.PREFERENCES,
-      type: QuestionType.MULTISELECT,
-      question: 'Which aspects of your background should we highlight most?',
-      description: 'Choose the top 3-4 areas you want to emphasize.',
-      required: true,
-      options: [
-        'Technical skills and expertise',
-        'Leadership and management',
-        'Problem-solving abilities',
-        'Communication and collaboration',
-        'Innovation and creativity',
-        'Results and achievements',
-        'Industry knowledge',
-        'Customer focus'
-      ],
-    },
-  ];
-
-  const categories = [
-    { id: QuestionCategory.EXPERIENCE, label: 'Experience', icon: '💼' },
-    { id: QuestionCategory.SKILLS, label: 'Skills', icon: '🔧' },
-    { id: QuestionCategory.ACHIEVEMENTS, label: 'Achievements', icon: '🏆' },
-    { id: QuestionCategory.CAREER_GOALS, label: 'Career Goals', icon: '🎯' },
-    { id: QuestionCategory.PREFERENCES, label: 'Preferences', icon: '⚙️' },
-  ];
-
-  const questionsByCategory = mockQuestions.reduce((acc, question) => {
-    if (!acc[question.category]) {
-      acc[question.category] = [];
+  // Extract questions from questionnaire data
+  const allQuestions: QuestionnaireQuestion[] = React.useMemo(() => {
+    if (!questionnaireData?.questionnaire?.questionnaire) {
+      return [];
     }
-    acc[question.category].push(question);
-    return acc;
-  }, {} as Record<QuestionCategory, QuestionnaireQuestion[]>);
 
-  const currentCategory = categories[currentTab];
-  const currentQuestions = questionsByCategory[currentCategory.id] || [];
+    // Use the flattened questions array directly from backend
+    const questions = questionnaireData.questionnaire.questionnaire.questions || [];
+    
+    return questions.map((q: any) => ({
+      id: q.id,
+      category: q.category as QuestionCategory,
+      type: q.type as QuestionType,
+      question: q.question,
+      description: q.description,
+      required: q.required,
+      examples: q.examples || [],
+      options: q.options
+    }));
+  }, [questionnaireData]);
+
+  // Dynamic categories based on actual sections  
+  const categories = React.useMemo(() => {
+    if (!questionnaireData?.questionnaire?.questionnaire) {
+      return [];
+    }
+
+    const sections = questionnaireData.questionnaire.questionnaire.sections || [];
+    return sections.map((section: any, index: number) => ({
+      id: section.section_id,
+      label: section.title,
+      icon: ['🔧', '💼', '🎓', '🏆', '🎯'][index % 5] // Rotate through icons
+    }));
+  }, [questionnaireData]);
+
+  const questionsByCategory = React.useMemo(() => {
+    if (!questionnaireData?.questionnaire?.questionnaire) {
+      return {};
+    }
+
+    const sections = questionnaireData.questionnaire.questionnaire.sections || [];
+    const categorized: Record<string, QuestionnaireQuestion[]> = {};
+
+    sections.forEach((section: any) => {
+      categorized[section.section_id] = section.questions.map((q: any) => ({
+        id: q.id,
+        category: section.title,
+        type: q.type as QuestionType,
+        question: q.question,
+        description: q.description,
+        required: q.required,
+        examples: q.examples || [],
+        options: q.options
+      }));
+    });
+
+    return categorized;
+  }, [questionnaireData]);
+
+  const currentCategory = categories[currentTab] || { id: '', label: '', icon: '' };
+  const currentQuestions = currentCategory.id ? (questionsByCategory[currentCategory.id] || []) : [];
 
   const submitMutation = useMutation({
     mutationFn: (responses: QuestionnaireResponse[]) =>
@@ -276,8 +242,9 @@ const Questionnaire: React.FC = () => {
   };
 
   const getCompletedSteps = () => {
-    return categories.map((_, index) => index + 1).filter(stepIndex => {
-      const categoryQuestions = questionsByCategory[categories[stepIndex - 1].id] || [];
+    if (!categories.length) return [];
+    return categories.map((_: any, index: number) => index + 1).filter((stepIndex: number) => {
+      const categoryQuestions = questionsByCategory[categories[stepIndex - 1]?.id] || [];
       return categoryQuestions.every(question => {
         if (!question.required) return true;
         const response = responses[question.id];
@@ -289,7 +256,9 @@ const Questionnaire: React.FC = () => {
   };
 
   const getProgressPercentage = () => {
-    const totalQuestions = mockQuestions.length;
+    const totalQuestions = allQuestions.length;
+    if (totalQuestions === 0) return 0;
+    
     const answeredQuestions = Object.keys(responses).filter(id => {
       const response = responses[id];
       return response && response.value && (
@@ -326,20 +295,125 @@ const Questionnaire: React.FC = () => {
   const completedSteps = getCompletedSteps();
   const canProceed = validation.isValid || !isLastCategory;
 
+  // Show loading state
+  if (questionnaireLoading) {
+    return (
+      <Box>
+        <Typography variant="h3" gutterBottom>
+          Analyzing Your Profile
+        </Typography>
+        <Typography variant="body1" color="text.secondary" paragraph>
+          We're analyzing your resume against the job requirements to create personalized questions...
+        </Typography>
+        <LinearProgress />
+        <Box sx={{ mt: 2 }}>
+          <Typography variant="body2" color="text.secondary">
+            This may take up to 30 seconds as our AI identifies gaps and generates tailored questions.
+          </Typography>
+        </Box>
+      </Box>
+    );
+  }
+
+  // Show error state
+  if (questionnaireError) {
+    // Debug info to show what's actually in sessionStorage
+    const debugInfo = {
+      manualResumeData: !!sessionStorage.getItem('manualResumeData'),
+      parsedResumeData: !!sessionStorage.getItem('parsedResumeData'),
+      resumeData: !!sessionStorage.getItem('resumeData'),
+      jobDescription: !!sessionStorage.getItem('jobDescription'),
+      allKeys: Object.keys(sessionStorage)
+    };
+    
+    return (
+      <Box>
+        <Typography variant="h3" gutterBottom>
+          Gap Analysis Questionnaire
+        </Typography>
+        <Alert severity="error" sx={{ mb: 3 }}>
+          <Typography variant="h6">Unable to generate questionnaire</Typography>
+          <Typography>
+            {questionnaireError.message}
+          </Typography>
+        </Alert>
+        
+        <Alert severity="info" sx={{ mb: 3 }}>
+          <Typography variant="h6">Debug Information</Typography>
+          <Typography component="pre" sx={{ fontSize: '12px', mt: 1 }}>
+            {JSON.stringify(debugInfo, null, 2)}
+          </Typography>
+        </Alert>
+        
+        <Button 
+          variant="outlined" 
+          onClick={() => navigate('/templates')}
+          startIcon={<BackIcon />}
+          sx={{ mr: 2 }}
+        >
+          Back to Templates
+        </Button>
+        
+        <Button 
+          variant="outlined" 
+          onClick={() => navigate('/manual-entry')}
+        >
+          Back to Manual Entry
+        </Button>
+      </Box>
+    );
+  }
+
+  // Show empty state if no questions
+  if (!categories.length || !allQuestions.length) {
+    return (
+      <Box>
+        <Typography variant="h3" gutterBottom>
+          Gap Analysis Complete
+        </Typography>
+        <Alert severity="success" sx={{ mb: 3 }}>
+          <Typography variant="h6">Excellent Match!</Typography>
+          <Typography>
+            Our analysis shows you're an excellent fit for this role. No additional questions needed.
+          </Typography>
+        </Alert>
+        <Button 
+          variant="contained" 
+          onClick={() => navigate('/results')}
+          size="large"
+        >
+          Continue to Resume Generation
+        </Button>
+      </Box>
+    );
+  }
+
   return (
     <Box>
       <Typography variant="h3" gutterBottom>
         Gap Analysis Questionnaire
       </Typography>
       <Typography variant="body1" color="text.secondary" paragraph>
-        Help us understand your experience and goals to create the perfect tailored resume.
-        Answer these questions to highlight your strengths and address any potential gaps.
+        Based on your resume and the job requirements, we've identified some areas where additional 
+        information would help create the perfect tailored resume.
       </Typography>
+      
+      {questionnaireData?.gapAnalysis && (
+        <Alert severity="info" sx={{ mb: 3 }}>
+          <Typography variant="body2">
+            <strong>Analysis Summary:</strong> We found {questionnaireData.gapAnalysis.gap_analysis?.analysis_summary?.total_gaps || 0} areas 
+            where targeted questions can help strengthen your application.
+            {questionnaireData.gapAnalysis.gap_analysis?.analysis_summary?.critical_gaps > 0 && (
+              <> Including {questionnaireData.gapAnalysis.gap_analysis.analysis_summary.critical_gaps} critical gap{questionnaireData.gapAnalysis.gap_analysis.analysis_summary.critical_gaps > 1 ? 's' : ''}.</>
+            )}
+          </Typography>
+        </Alert>
+      )}
 
       <ProgressIndicator
         currentStep={currentTab + 1}
         totalSteps={categories.length}
-        stepLabels={categories.map(cat => cat.label)}
+        stepLabels={categories.map((cat: any) => cat.label || '')}
         completedSteps={completedSteps}
         variant="stepper"
       />

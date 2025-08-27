@@ -112,9 +112,29 @@ class APIService {
   async identifyGaps(payload: {
     resume_data: any;
     job_description: string;
+    session_id?: string;
   }): Promise<any> {
-    const response = await this.api.post('/gap-identifier/analyze', payload);
-    return response.data;
+    try {
+      console.log('API Service: Making request to /questionnaire/analyze-gaps');
+      console.log('API Service: Base URL:', this.api.defaults.baseURL);
+      console.log('API Service: Payload size:', JSON.stringify(payload).length, 'chars');
+      
+      const response = await this.api.post('/questionnaire/analyze-gaps', payload);
+      console.log('API Service: Response status:', response.status);
+      return response.data;
+    } catch (error: any) {
+      console.error('API Service: identifyGaps failed');
+      console.error('API Service: Error details:', {
+        message: error.message,
+        status: error.response?.status,
+        statusText: error.response?.statusText,
+        url: error.config?.url,
+        baseURL: error.config?.baseURL,
+        method: error.config?.method,
+        headers: error.config?.headers
+      });
+      throw error;
+    }
   }
 
   async getQuestionnaire(sessionId: string): Promise<any> {
@@ -122,8 +142,13 @@ class APIService {
     return response.data;
   }
 
-  async submitQuestionnaireResponse(sessionId: string, responses: any): Promise<any> {
-    const response = await this.api.post(`/questionnaire/${sessionId}/submit`, responses);
+  async submitQuestionnaireResponse(sessionId: string, responseData: any): Promise<any> {
+    // Backend expects session_id in request body as well as URL path
+    const payload = {
+      ...responseData,
+      session_id: sessionId
+    };
+    const response = await this.api.post(`/questionnaire/${sessionId}/submit`, payload);
     return response.data;
   }
 
@@ -139,8 +164,30 @@ class APIService {
   }
 
   // Document generation endpoints
-  async generateDocuments(sessionId: string, format: 'pdf' | 'docx' = 'pdf'): Promise<any> {
-    const response = await this.api.post(`/documents/generate/${sessionId}`, { format });
+  async generateDocuments(sessionId: string, options: {
+    format?: 'pdf' | 'docx' | 'both';
+    document_type?: 'resume' | 'cover_letter' | 'both';
+    template_id?: string;
+    include_qa_validation?: boolean;
+  } = {}): Promise<any> {
+    const payload = {
+      session_id: sessionId,
+      format: options.format || 'both',
+      document_type: options.document_type || 'both',
+      template_id: options.template_id,
+      include_qa_validation: options.include_qa_validation !== false
+    };
+    const response = await this.api.post(`/documents/generate/${sessionId}`, payload);
+    return response.data;
+  }
+
+  async getGenerationStatus(generationId: string): Promise<any> {
+    const response = await this.api.get(`/documents/status/${generationId}`);
+    return response.data;
+  }
+
+  async listSessionDocuments(sessionId: string): Promise<any> {
+    const response = await this.api.get(`/documents/list/${sessionId}`);
     return response.data;
   }
 

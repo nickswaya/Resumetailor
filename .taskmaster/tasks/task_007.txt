@@ -1,0 +1,11 @@
+# Task ID: 7
+# Title: Build Gap Identifier Agent with Interactive Questionnaire
+# Status: done
+# Dependencies: 5
+# Priority: medium
+# Description: Implement agent to identify missing qualifications and generate targeted questions for users
+# Details:
+Analyze job requirements against resume content to identify gaps. Generate specific, contextual questions grouped by category. Rank gaps by importance (critical/nice-to-have). Provide example responses and industry-standard descriptions. Build user-friendly questionnaire interface with progress tracking. Update skill repository with user responses.
+
+# Test Strategy:
+Unit tests for gap analysis algorithms. User experience tests for questionnaire flow. Validation tests for question quality and relevance.

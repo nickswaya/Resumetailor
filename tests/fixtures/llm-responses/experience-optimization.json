@@ -1,0 +1,48 @@
+{
+  "original_experience": {
+    "title": "Software Engineer",
+    "company": "TechStartup Inc.",
+    "duration": "2021-2023",
+    "description": "Worked on web applications using React and Node.js. Built APIs and worked with databases. Collaborated with team members on various projects."
+  },
+  "optimized_responses": {
+    "openai": {
+      "provider": "openai",
+      "model": "gpt-4",
+      "optimized_description": "Led development of scalable web applications serving 50,000+ daily users using React.js and Node.js. Architected and implemented RESTful APIs with 99.9% uptime, reducing response times by 40%. Collaborated with cross-functional teams of 8+ engineers to deliver 15+ features ahead of schedule, directly contributing to 25% increase in user engagement.",
+      "improvements": [
+        "Added specific metrics and numbers",
+        "Used action verbs (Led, Architected, Collaborated)",
+        "Included business impact and results",
+        "Emphasized technical achievements"
+      ],
+      "keywords_added": ["scalable", "RESTful APIs", "uptime", "cross-functional"],
+      "ats_score": 92,
+      "usage": {
+        "prompt_tokens": 890,
+        "completion_tokens": 180,
+        "total_tokens": 1070
+      },
+      "cost_usd": 0.0321
+    },
+    "anthropic": {
+      "provider": "anthropic", 
+      "model": "claude-3-sonnet",
+      "optimized_description": "Spearheaded full-stack development of responsive web applications using React.js and Node.js, supporting 50K+ concurrent users. Designed and implemented robust REST APIs with comprehensive error handling, achieving 99.9% availability. Collaborated effectively in agile environment with 8-member engineering team, delivering 15+ high-impact features that increased user retention by 25%.",
+      "improvements": [
+        "Used stronger action verbs (Spearheaded, Designed)",
+        "Added performance metrics",
+        "Included team collaboration context",
+        "Quantified business outcomes"
+      ],
+      "keywords_added": ["full-stack", "responsive", "robust", "agile environment"],
+      "ats_score": 89,
+      "usage": {
+        "input_tokens": 850,
+        "output_tokens": 175,
+        "total_tokens": 1025
+      },
+      "cost_usd": 0.0307
+    }
+  }
+}

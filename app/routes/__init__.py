@@ -6,6 +6,7 @@ from .templates import router as templates_router
 from .documents import router as documents_router
 from .sessions import router as sessions_router
 from .gap_identifier import router as gap_identifier_router
+from .manual_entry import router as manual_entry_router
 
 __all__ = [
     "resume_router",
@@ -15,5 +16,6 @@ __all__ = [
     "templates_router",
     "documents_router",
     "sessions_router",
-    "gap_identifier_router"
+    "gap_identifier_router",
+    "manual_entry_router"
 ]

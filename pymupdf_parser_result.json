@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "filename": "Nicolas_Swaya_Resume.pdf",
+    "parsed_at": "2025-08-23T21:05:33.781850",
+    "parser_version": "2.0.0-pymupdf",
+    "total_sections_detected": 3,
+    "total_word_count": 435,
+    "parsing_confidence": 1.0,
+    "processing_time": 0.006638
+  },
+  "contact_information": {
+    "email": "nickswaya@gmail.com",
+    "email_confidence": 0.95,
+    "phone": "(425) 502-2930",
+    "phone_confidence": 0.9,
+    "name": "Nicolas Swaya",
+    "name_confidence": 0.85
+  },
+  "sections": {
+    "skills": {
+      "content": "",
+      "confidence": 1.0,
+      "word_count": 0,
+      "start_idx": 0,
+      "end_idx": 1
+    },
+    "experience": {
+      "content": "",
+      "confidence": 1.0,
+      "word_count": 0,
+      "start_idx": 1,
+      "end_idx": 2
+    },
+    "education": {
+      "content": "NICOLAS SWAYA\nExperienced data professional skilled in advanced analytics and engineering, transforming complex data into actionable business insights. Collaborates\neffectively with stakeholders to deliver scalable solutions across departments. Demonstrated success in leading data projects that drive tangible business\noutcomes.\nData Scientist Sciplay, Austin, TX | October 2023 - Current\nData Scientist Doma Holdings inc., Austin, TX | January 2022 - November 2023\nEconomics\nLoyola Marymount University | September 2014\nAustin, TX 78727\nnickswaya@gmail.com\n(425) 502 2930\nProficient in Python\nData manipulation using SQL\nTableau data visualization\nMachine Learning\nAutomated workflows\nData analysis expertise\nDesigned and built an AI analytics system using RAG technology, vector similarity search, and NLP\nthat bridges the institutional knowledge gap in mobile game operations by tracking and analyzing\nup to 15 daily changes, connecting them to business outcomes, and transforming tribal knowledge\ninto a searchable repository of insights for data-driven decision making.\nEngineered and deployed a fully automated forecasting engine that achieved a 0.7 MAPE in\npredicting Daily Active Users (DAU) and a 200 Mean Absolute Error (MAE) for marketing-driven\ninstalls using champion/challenger model tournaments with drift detection; delivered\nexecutive-ready insights through Tableau dashboards, enabling data-driven player engagement\nstrategies\nLed development and implementation of CUPED (Controlled-Experiment Using Pre-Existing Data)\nmethodology for A/B testing, enabling statistically significant hourly experiments and accelerating\nproduct decision-making cycles from days to hours.\nSpearheaded release monitoring strategy for game updates, leveraging A/B testing methodology to\nanalyze technical and performance KPIs across user segments.\nEngineered advanced user segmentation model utilizing principal component analysis (PCA) and\nclustering algorithms, providing Product teams with actionable insights for targeted feature\ndevelopment and marketing initiatives.\nPartnered cross-functionally with Product Managers and Engineers to drive end-to-end analytics\nstrategy for new game feature, including cohort analysis, metric definition, and implementation\nspecifications for performance tracking.\nImplemented a new form of sequence analysis for repeat purchasers and 'out of coin' players to\ncreate insights into user behavior.\nDeveloped and optimized complex SQL queries to analyze large-scale datasets, creating intuitive\nTableau dashboards that transformed raw data into actionable business intelligence for cross-\ndepartmental decision making.\nArchitected ML pipeline for real estate loan product integrating credit bureaus and AVM vendor APIs\nfor automated underwriting decisions.\nProductionized XGBoost price inference model to predict market fluctuations and enhance loan risk\nassessment.\nBuilt AWS Textract-powered document processing system to analyze real estate contingencies and\npredict cancellation risk.\nImplemented serverless architecture using AWS Step Functions/Lambda to consolidate email and\ninference workflows.\nCreated Snowflake SQL queries and PowerBI visualizations to extract data and deliver actionable\ninsights.\nLed cross-functional teams to optimize data strategy while ensuring regulatory compliance and\nbusiness alignment.",
+      "confidence": 1.0,
+      "word_count": 431,
+      "start_idx": 2,
+      "end_idx": 57
+    }
+  },
+  "detected_sections_summary": {
+    "skills": {
+      "found": true,
+      "confidence": 1.0,
+      "start_index": 0
+    },
+    "experience": {
+      "found": true,
+      "confidence": 1.0,
+      "start_index": 1
+    },
+    "education": {
+      "found": true,
+      "confidence": 1.0,
+      "start_index": 2
+    }
+  },
+  "raw_text": "Skills\nWork history\nEducation\nNICOLAS SWAYA\nExperienced data professional skilled in advanced analytics and engineering, transforming complex data into actionable business insights. Collaborates\neffectively with stakeholders to deliver scalable solutions across departments. Demonstrated success in leading data projects that drive tangible business\noutcomes.\nData Scientist Sciplay, Austin, TX | October 2023 - Current\nData Scientist Doma Holdings inc., Austin, TX | January 2022 - November 2023\nEconomics\nLoyola Marymount University | September 2014\nAustin, TX 78727\nnickswaya@gmail.com\n(425) 502 2930\nProficient in Python\nData manipulation using SQL\nTableau data visualization\nMachine Learning\nAutomated workflows\nData analysis expertise\nDesigned and built an AI analytics system using RAG technology, vector similarity search, and NLP\nthat bridges the institutional knowledge gap in mobile game operations by tracking and analyzing\nup to 15 daily changes, connecting them to business outcomes, an..."
+}

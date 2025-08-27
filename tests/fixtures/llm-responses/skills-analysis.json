@@ -1,0 +1,85 @@
+{
+  "openai_response": {
+    "provider": "openai",
+    "model": "gpt-4",
+    "response": {
+      "matched_skills": [
+        {
+          "skill": "JavaScript",
+          "confidence": 0.95,
+          "evidence": ["5 years of JavaScript development", "React.js projects"]
+        },
+        {
+          "skill": "React.js",
+          "confidence": 0.90,
+          "evidence": ["Built multiple React applications", "Component library experience"]
+        },
+        {
+          "skill": "Node.js",
+          "confidence": 0.85,
+          "evidence": ["Backend API development", "Express.js experience"]
+        }
+      ],
+      "missing_skills": [
+        {
+          "skill": "TypeScript",
+          "importance": "high",
+          "reason": "Required for type safety in large applications"
+        },
+        {
+          "skill": "PostgreSQL",
+          "importance": "medium",
+          "reason": "Specific database technology mentioned in requirements"
+        }
+      ],
+      "skill_match_percentage": 75,
+      "recommendations": [
+        "Highlight JavaScript and React.js experience prominently",
+        "Consider adding TypeScript certification or projects",
+        "Emphasize database experience even if not PostgreSQL specific"
+      ]
+    },
+    "usage": {
+      "prompt_tokens": 1250,
+      "completion_tokens": 380,
+      "total_tokens": 1630
+    },
+    "cost_usd": 0.0489
+  },
+  "anthropic_response": {
+    "provider": "anthropic",
+    "model": "claude-3-sonnet",
+    "response": {
+      "matched_skills": [
+        {
+          "skill": "JavaScript",
+          "confidence": 0.92,
+          "evidence": ["Extensive frontend development", "Modern ES6+ syntax"]
+        },
+        {
+          "skill": "React.js",
+          "confidence": 0.88,
+          "evidence": ["Component-based architecture", "State management"]
+        }
+      ],
+      "missing_skills": [
+        {
+          "skill": "TypeScript",
+          "importance": "critical",
+          "reason": "Essential for large-scale application development"
+        }
+      ],
+      "skill_match_percentage": 70,
+      "recommendations": [
+        "Focus on TypeScript learning path",
+        "Showcase scalability experience"
+      ]
+    },
+    "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 350,
+      "total_tokens": 1550
+    },
+    "cost_usd": 0.0465
+  }
+}

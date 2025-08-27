@@ -1,0 +1,154 @@
+{
+  "id": "resume-jane-smith-001",
+  "personal_info": {
+    "full_name": "Dr. Jane Smith",
+    "email": "jane.smith@email.com", 
+    "phone": "+1 (555) 987-6543",
+    "location": "New York, NY",
+    "linkedin": "https://linkedin.com/in/janesmith-phd",
+    "github": "https://github.com/janesmith-ds",
+    "website": "https://janesmith-data.com"
+  },
+  "professional_summary": "Data Scientist with PhD in Statistics and 7+ years of experience developing machine learning models for business intelligence and predictive analytics. Expertise in deep learning, natural language processing, and statistical modeling with proven track record of delivering data-driven solutions that generate millions in business value.",
+  "experience": [
+    {
+      "title": "Senior Data Scientist",
+      "company": "DataCorp Analytics",
+      "location": "New York, NY",
+      "start_date": "2019-03",
+      "end_date": "present",
+      "duration": "4 years 10 months",
+      "description": "Lead data science initiatives for Fortune 500 clients, developing end-to-end machine learning pipelines and predictive models. Collaborate with executive leadership to drive strategic data-driven decision making.",
+      "achievements": [
+        "Developed recommendation engine increasing client revenue by $15M annually",
+        "Built fraud detection model with 99.2% accuracy, preventing $8M in losses",
+        "Led cross-functional team of 8 data scientists and engineers",
+        "Published 12 peer-reviewed papers in top-tier machine learning conferences",
+        "Established MLOps practices reducing model deployment time by 80%"
+      ],
+      "technologies": ["Python", "R", "TensorFlow", "PyTorch", "Scikit-learn", "Apache Spark", "AWS", "Docker", "Kubernetes"]
+    },
+    {
+      "title": "Data Scientist",
+      "company": "TechStartup AI",
+      "location": "San Francisco, CA",
+      "start_date": "2017-01",
+      "end_date": "2019-02", 
+      "duration": "2 years 1 month",
+      "description": "Developed machine learning models for customer behavior analysis and product optimization. Built data pipelines and automated reporting systems for business stakeholders.",
+      "achievements": [
+        "Created customer churn prediction model reducing attrition by 25%",
+        "Implemented A/B testing framework increasing conversion rates by 18%",
+        "Built real-time analytics dashboard serving 50+ business users",
+        "Optimized recommendation algorithms improving user engagement by 40%"
+      ],
+      "technologies": ["Python", "SQL", "Tableau", "Hadoop", "Spark", "PostgreSQL", "Redis", "Git"]
+    },
+    {
+      "title": "Research Assistant",
+      "company": "Stanford University - AI Lab",
+      "location": "Stanford, CA",
+      "start_date": "2014-09",
+      "end_date": "2016-12",
+      "duration": "2 years 3 months",
+      "description": "Conducted research in natural language processing and computer vision. Developed novel algorithms for deep learning applications and published findings in academic journals.",
+      "achievements": [
+        "Co-authored 8 research papers with 500+ citations",
+        "Developed new neural network architecture for image classification",
+        "Received Best Paper Award at ICML 2016",
+        "Mentored 6 undergraduate research students"
+      ],
+      "technologies": ["Python", "TensorFlow", "Keras", "MATLAB", "R", "CUDA", "Linux"]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Ph.D. in Statistics",
+      "institution": "Stanford University",
+      "location": "Stanford, CA",
+      "graduation_date": "2016-12",
+      "gpa": "3.9/4.0",
+      "dissertation": "Bayesian Methods for High-Dimensional Data Analysis",
+      "advisor": "Dr. Robert Chen",
+      "relevant_coursework": ["Machine Learning", "Statistical Inference", "Bayesian Statistics", "Deep Learning"]
+    },
+    {
+      "degree": "Master of Science in Applied Mathematics",
+      "institution": "MIT",
+      "location": "Cambridge, MA", 
+      "graduation_date": "2014-06",
+      "gpa": "3.8/4.0",
+      "thesis": "Optimization Algorithms for Large-Scale Linear Systems"
+    },
+    {
+      "degree": "Bachelor of Science in Mathematics",
+      "institution": "Harvard University", 
+      "location": "Cambridge, MA",
+      "graduation_date": "2012-05",
+      "gpa": "3.9/4.0",
+      "honors": ["Summa Cum Laude", "Phi Beta Kappa", "Mathematics Department Prize"]
+    }
+  ],
+  "skills": {
+    "programming_languages": ["Python", "R", "SQL", "Java", "Scala", "MATLAB"],
+    "machine_learning": ["TensorFlow", "PyTorch", "Scikit-learn", "XGBoost", "Keras", "Hugging Face"],
+    "data_processing": ["Pandas", "NumPy", "Apache Spark", "Hadoop", "Dask"],
+    "databases": ["PostgreSQL", "MongoDB", "Cassandra", "Redis", "Snowflake"],
+    "visualization": ["Tableau", "PowerBI", "Matplotlib", "Seaborn", "Plotly", "D3.js"],
+    "cloud_platforms": ["AWS", "GCP", "Azure", "Databricks"],
+    "mlops": ["MLflow", "Kubeflow", "Docker", "Kubernetes", "Airflow"]
+  },
+  "publications": [
+    {
+      "title": "Deep Learning Approaches for Financial Time Series Prediction", 
+      "venue": "International Conference on Machine Learning (ICML)",
+      "year": "2023",
+      "authors": ["Jane Smith", "Robert Chen", "Alice Johnson"],
+      "citations": 127
+    },
+    {
+      "title": "Bayesian Neural Networks for Uncertainty Quantification",
+      "venue": "Neural Information Processing Systems (NeurIPS)",
+      "year": "2022", 
+      "authors": ["Jane Smith", "David Lee"],
+      "citations": 203
+    }
+  ],
+  "certifications": [
+    {
+      "name": "Google Cloud Professional Data Engineer",
+      "issuer": "Google Cloud",
+      "date": "2022-08",
+      "credential_id": "GCP-PDE-54321"
+    },
+    {
+      "name": "AWS Certified Machine Learning Specialty",
+      "issuer": "Amazon Web Services",
+      "date": "2021-10",
+      "credential_id": "AWS-MLS-98765"
+    }
+  ],
+  "awards": [
+    {
+      "name": "Best Paper Award",
+      "issuer": "International Conference on Machine Learning",
+      "year": "2023",
+      "description": "Recognition for outstanding contribution to machine learning research"
+    },
+    {
+      "name": "Data Science Excellence Award",
+      "issuer": "DataCorp Analytics",
+      "year": "2022",
+      "description": "Top performer among 200+ data scientists company-wide"
+    }
+  ],
+  "metadata": {
+    "created_at": "2024-02-01T14:00:00Z",
+    "updated_at": "2024-02-01T14:00:00Z", 
+    "version": "1.0",
+    "template": "academic-research",
+    "ats_optimized": true,
+    "total_experience_years": 7.3,
+    "complexity_score": 9.2
+  }
+}

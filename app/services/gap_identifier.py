@@ -6,13 +6,36 @@ from dataclasses import dataclass, field
 from enum import Enum
 from sqlalchemy.orm import Session
 
-from .llm_service import LLMService
+from .llm_providers.manager import LLMProviderManager
 from .llm_providers import LLMRole
 from .skills_matcher import SkillsMatcher, SkillMatchResult, JobAnalysis
 from .skills_repository import SkillsRepository
 from ..models.session import Session as UserSession
 
 logger = logging.getLogger(__name__)
+
+
+def _clean_json_response(response_content: str) -> str:
+    """Clean LLM response to extract valid JSON"""
+    # Remove markdown code blocks
+    content = response_content.strip()
+    
+    # Remove markdown json blocks
+    if content.startswith('```json'):
+        content = content[7:]
+    if content.startswith('```'):
+        content = content[3:]
+    if content.endswith('```'):
+        content = content[:-3]
+    
+    # Find JSON object boundaries
+    start = content.find('{')
+    end = content.rfind('}')
+    
+    if start != -1 and end != -1 and end > start:
+        return content[start:end+1]
+    
+    return content.strip()
 
 
 class GapType(str, Enum):
@@ -101,12 +124,12 @@ class GapIdentifier:
     
     def __init__(
         self,
-        llm_service: Optional[LLMService] = None,
+        llm_manager: Optional[LLMProviderManager] = None,
         skills_matcher: Optional[SkillsMatcher] = None,
         skills_repository: Optional[SkillsRepository] = None
     ):
-        self.llm_service = llm_service or LLMService()
-        self.skills_matcher = skills_matcher or SkillsMatcher(self.llm_service)
+        self.llm_manager = llm_manager or LLMProviderManager(config_path="config/llm_providers.yaml")
+        self.skills_matcher = skills_matcher or SkillsMatcher()
         self.skills_repository = skills_repository or SkillsRepository()
         
         # Question templates by gap type
@@ -154,6 +177,146 @@ class GapIdentifier:
                 "improvement": "How are you working to improve your {requirement} skills?"
             }
         }
+    
+    async def identify_gaps(
+        self,
+        resume_data: Dict[str, Any],
+        job_description: str
+    ) -> Dict[str, Any]:
+        """
+        Main entry point for gap identification from resume data and job description.
+        This method orchestrates the full gap analysis workflow.
+        """
+        from .llm_providers.manager import LLMProviderManager
+        
+        logger.info("Starting gap identification process")
+        
+        try:
+            
+            # Step 1: Analyze the job description to extract requirements
+            job_analysis = await self.skills_matcher.analyze_job_description(job_description)
+            
+            # Step 2: Extract skills from resume data
+            resume_skills = []
+            if 'skills' in resume_data:
+                if isinstance(resume_data['skills'], list):
+                    resume_skills = [skill if isinstance(skill, str) else skill.get('name', str(skill)) 
+                                   for skill in resume_data['skills']]
+            
+            # Also extract skills from work experiences
+            if 'work_experience' in resume_data:
+                for exp in resume_data['work_experience']:
+                    if 'technologies' in exp and isinstance(exp['technologies'], list):
+                        resume_skills.extend(exp['technologies'])
+            
+            # Remove duplicates
+            resume_skills = list(set(resume_skills))
+            
+            # Step 3: Match skills between resume and job
+            skill_match_result = await self.skills_matcher.match_skills(
+                resume_skills=resume_skills,
+                job_analysis=job_analysis
+            )
+            
+            # Step 3: Identify gaps across all categories
+            technical_gaps = await self._identify_technical_gaps(skill_match_result, resume_data)
+            experience_gaps = await self._identify_experience_gaps(skill_match_result, resume_data)
+            education_gaps = await self._identify_education_gaps(skill_match_result, resume_data)
+            soft_skill_gaps = await self._identify_soft_skill_gaps(skill_match_result, resume_data)
+            
+            all_gaps = technical_gaps + experience_gaps + education_gaps + soft_skill_gaps
+            
+            # Step 4: Prioritize gaps using AI analysis
+            prioritized_gaps = await self._prioritize_gaps(all_gaps, job_analysis, "gap_analysis", None)
+            
+            # Step 4.5: Limit to top 5 gaps for performance
+            top_gaps = prioritized_gaps[:5]
+            logger.info(f"Limited to top {len(top_gaps)} gaps out of {len(prioritized_gaps)} total gaps")
+            
+            # Step 5: Generate questionnaire sections
+            questionnaire_sections = await self._generate_questionnaire_sections(top_gaps, "gap_analysis", None)
+            
+            # Step 6: Calculate scores and recommendations
+            overall_gap_score = self._calculate_overall_gap_score(top_gaps)
+            priority_gaps = [gap for gap in top_gaps if gap.priority in [GapPriority.CRITICAL, GapPriority.HIGH]]
+            recommendations = await self._generate_actionable_recommendations(top_gaps, "gap_analysis", None)
+            
+            # Convert to API response format
+            return {
+                "skill_gaps": [
+                    {
+                        "gap_id": gap.gap_id,
+                        "skill_name": gap.job_requirement,
+                        "gap_type": gap.gap_type.value,
+                        "priority": gap.priority.value,
+                        "description": gap.description,
+                        "current_level": gap.current_level,
+                        "target_level": gap.target_level
+                    }
+                    for gap in top_gaps
+                ],
+                "questionnaire_sections": [
+                    {
+                        "section_id": section.section_id,
+                        "title": section.title,
+                        "description": section.description,
+                        "questions": [
+                            {
+                                "id": q.question_id,
+                                "category": section.title,
+                                "type": self._map_question_type(q.question_type),
+                                "question": q.question_text,
+                                "description": q.guidance_text or "",
+                                "required": True,
+                                "options": q.options,
+                                "examples": q.example_responses
+                            }
+                            for q in section.questions
+                        ],
+                        "estimated_time": section.estimated_time
+                    }
+                    for section in questionnaire_sections
+                ],
+                "overall_score": overall_gap_score,
+                "priority_gaps": len(priority_gaps),
+                "recommendations": recommendations,
+                "analysis_summary": {
+                    "total_gaps": len(all_gaps),
+                    "critical_gaps": len([g for g in prioritized_gaps if g.priority == GapPriority.CRITICAL]),
+                    "high_gaps": len([g for g in prioritized_gaps if g.priority == GapPriority.HIGH]),
+                    "medium_gaps": len([g for g in prioritized_gaps if g.priority == GapPriority.MEDIUM]),
+                    "low_gaps": len([g for g in prioritized_gaps if g.priority == GapPriority.LOW])
+                }
+            }
+            
+        except Exception as e:
+            logger.error(f"Gap identification failed: {str(e)}")
+            # Return a minimal structure to prevent crashes
+            return {
+                "skill_gaps": [],
+                "questionnaire_sections": [],
+                "overall_score": 0.0,
+                "priority_gaps": 0,
+                "recommendations": ["Unable to complete gap analysis. Please ensure your resume data is complete."],
+                "analysis_summary": {
+                    "total_gaps": 0,
+                    "critical_gaps": 0,
+                    "high_gaps": 0,
+                    "medium_gaps": 0,
+                    "low_gaps": 0
+                },
+                "error": str(e)
+            }
+    
+    def _map_question_type(self, internal_type: str) -> str:
+        """Map internal question types to frontend types"""
+        type_mapping = {
+            "text": "TEXT",
+            "scale": "RATING", 
+            "boolean": "BOOLEAN",
+            "multiple_choice": "SELECT"
+        }
+        return type_mapping.get(internal_type, "TEXTAREA")
     
     async def analyze_gaps(
         self,
@@ -422,18 +585,23 @@ class GapIdentifier:
             Prioritize these gaps and provide reasoning for each priority assignment.
             """
             
-            response = await self.llm_service.generate_text(
+            response = await self.llm_manager.generate(
                 prompt=prompt,
                 role=LLMRole.ANALYZER,
                 session_id=session_id,
                 system_prompt=system_prompt,
-                db=db,
                 temperature=0.3
             )
             
             # Parse LLM response and update gap priorities
-            llm_result = json.loads(response.content)
-            gap_priorities = llm_result.get("gap_priorities", {})
+            logger.info(f"Gap prioritization LLM response: {response.content}")
+            try:
+                cleaned_content = _clean_json_response(response.content)
+                llm_result = json.loads(cleaned_content)
+                gap_priorities = llm_result.get("gap_priorities", {})
+            except json.JSONDecodeError as json_e:
+                logger.warning(f"Failed to parse JSON response: {json_e}. Cleaned content: {_clean_json_response(response.content)[:500]}")
+                gap_priorities = {}
             
             for gap in gaps:
                 if gap.gap_id in gap_priorities:
@@ -470,9 +638,11 @@ class GapIdentifier:
             gaps_by_type[gap.gap_type].append(gap)
         
         sections = []
+        total_questions_generated = 0
+        max_total_questions = 5  # Maximum 5 questions to minimize friction
         
         for gap_type, type_gaps in gaps_by_type.items():
-            if not type_gaps:
+            if not type_gaps or total_questions_generated >= max_total_questions:
                 continue
             
             section = QuestionnaireSection(
@@ -482,12 +652,22 @@ class GapIdentifier:
                 estimated_time=len(type_gaps) * 2  # 2 minutes per gap
             )
             
-            # Generate questions for each gap in this section
+            # Generate questions for each gap in this section (with global limit)
             for gap in type_gaps:
+                if total_questions_generated >= max_total_questions:
+                    logger.info(f"Reached maximum question limit ({max_total_questions}), stopping question generation")
+                    break
+                    
                 questions = await self._generate_questions_for_gap(gap, session_id, db)
                 section.questions.extend(questions)
+                total_questions_generated += len(questions)
+                
+                logger.info(f"Generated {len(questions)} questions for gap '{gap.job_requirement}' "
+                           f"(total so far: {total_questions_generated}/{max_total_questions})")
             
-            sections.append(section)
+            # Only add section if it has questions
+            if section.questions:
+                sections.append(section)
         
         return sections
     
@@ -505,8 +685,11 @@ class GapIdentifier:
         # Get templates for this gap type
         templates = self.question_templates.get(gap.gap_type, {})
         
-        # Generate questions from templates
-        for template_type, template in templates.items():
+        # Smart question selection - only pick the most valuable questions per gap
+        selected_templates = self._select_best_templates_for_gap(gap, templates)
+        
+        # Generate questions from selected templates only
+        for template_type, template in selected_templates.items():
             question_text = template.format(
                 skill=gap.job_requirement,
                 requirement=gap.job_requirement
@@ -517,7 +700,7 @@ class GapIdentifier:
                 gap_id=gap.gap_id,
                 question_text=question_text,
                 question_type=self._determine_question_type(template_type),
-                example_responses=await self._generate_example_responses(question_text, gap, session_id, db),
+                example_responses=self._get_contextual_examples(template_type, gap),
                 guidance_text=self._generate_guidance_text(template_type, gap)
             )
             
@@ -529,6 +712,128 @@ class GapIdentifier:
             question_counter += 1
         
         return questions
+    
+    def _select_best_templates_for_gap(self, gap: Gap, available_templates: Dict[str, str]) -> Dict[str, str]:
+        """
+        Intelligently select the most valuable question templates for a gap
+        to avoid redundant questions and reduce friction.
+        """
+        
+        # Template priority ranking based on value and user experience
+        template_priority = {
+            # Technical skills - focus on practical experience
+            GapType.TECHNICAL_SKILL: {
+                "critical": ["projects", "experience"],  # Critical gaps get 2 questions
+                "high": ["projects"],                     # High gaps get 1 focused question
+                "medium": ["experience"],                 # Medium gaps get 1 rating question
+                "low": []                                 # Low gaps get no questions (let resume speak)
+            },
+            # Soft skills - focus on demonstration
+            GapType.SOFT_SKILL: {
+                "critical": ["demonstration", "impact"],
+                "high": ["demonstration"], 
+                "medium": ["assessment"],
+                "low": []
+            },
+            # Experience - focus on transferable skills
+            GapType.EXPERIENCE: {
+                "critical": ["similar", "transferable"],
+                "high": ["similar"],
+                "medium": ["transferable"], 
+                "low": []
+            },
+            # Education - usually not worth asking about
+            GapType.EDUCATION: {
+                "critical": ["relevance"],
+                "high": [],
+                "medium": [],
+                "low": []
+            }
+        }
+        
+        # Get the priority-based template selection
+        gap_type_priorities = template_priority.get(gap.gap_type, {})
+        selected_template_types = gap_type_priorities.get(gap.priority.value, [])
+        
+        # Build selected templates dictionary
+        selected_templates = {}
+        for template_type in selected_template_types:
+            if template_type in available_templates:
+                selected_templates[template_type] = available_templates[template_type]
+        
+        # Fallback: if no templates selected, pick the most valuable one
+        if not selected_templates and available_templates:
+            # For technical skills, prefer "projects" question as most valuable
+            if gap.gap_type == GapType.TECHNICAL_SKILL and "projects" in available_templates:
+                selected_templates["projects"] = available_templates["projects"]
+            # For soft skills, prefer "demonstration" 
+            elif gap.gap_type == GapType.SOFT_SKILL and "demonstration" in available_templates:
+                selected_templates["demonstration"] = available_templates["demonstration"]
+            # For experience, prefer "similar"
+            elif gap.gap_type == GapType.EXPERIENCE and "similar" in available_templates:
+                selected_templates["similar"] = available_templates["similar"]
+            # Last resort: pick first available
+            else:
+                first_template = list(available_templates.items())[0]
+                selected_templates[first_template[0]] = first_template[1]
+        
+        logger.info(f"Selected {len(selected_templates)} questions for gap '{gap.job_requirement}' "
+                   f"(priority: {gap.priority.value}, type: {gap.gap_type.value})")
+        
+        return selected_templates
+    
+    def _get_contextual_examples(self, template_type: str, gap: Gap) -> List[str]:
+        """Generate contextual examples based on question type and gap"""
+        
+        logger.info(f"Getting contextual examples for template_type='{template_type}', gap='{gap.job_requirement}'")
+        
+        # Create contextual examples based on the gap and template type
+        skill_name = gap.job_requirement or gap.title or "this skill"
+        
+        examples_map = {
+            "current": [
+                f"I have {gap.current_level or 'some'} experience with {skill_name} from my work at [Company Name]",
+                f"Yes, I currently use {skill_name} in my role where I [specific example]",
+                f"I'm developing my {skill_name} skills through [training/projects/practice]"
+            ],
+            "experience": [
+                f"In my previous role, I worked with {skill_name} to [achieve specific outcome]",
+                f"I have {gap.current_level or '2 years'} of hands-on experience with {skill_name}",
+                f"I contributed to a project using {skill_name} that [describe impact or result]"
+            ],
+            "progress": [
+                f"I'm currently enrolled in a course on {skill_name} and have completed [X]% so far",
+                f"I'm working on a personal project to improve my {skill_name} skills",
+                f"I plan to gain {skill_name} certification within the next 6 months"
+            ],
+            "projects": [
+                f"I built a personal project using {skill_name} that [describe functionality/outcome]",
+                f"At [Company], I led a {skill_name} initiative that improved [metric] by [percentage]",
+                f"I'm currently working on a side project to demonstrate my {skill_name} abilities"
+            ],
+            "learning": [
+                f"I'm learning {skill_name} through [specific resource/course/mentor]",
+                f"I practice {skill_name} by [specific method] and track my progress with [tool/metric]",
+                f"I study {skill_name} best practices through [documentation/tutorials/community]"
+            ],
+            "depth": [
+                f"I understand {skill_name} concepts including [specific aspects you know]",
+                f"I can explain how {skill_name} works and have used it to solve [type of problem]",
+                f"I'm familiar with {skill_name} best practices like [specific practices or principles]"
+            ],
+            "timeline": [
+                f"I plan to achieve proficiency in {skill_name} within [specific timeframe]",
+                f"I'm dedicating [X hours/week] to learning {skill_name} and expect to be job-ready by [date]",
+                f"My goal is to complete {skill_name} certification by [target date]"
+            ]
+        }
+        
+        # Return contextual examples, or fall back to general ones
+        return examples_map.get(template_type, [
+            "Provide specific examples from your experience",
+            "Describe your learning approach and timeline", 
+            "Explain the impact or results of your work"
+        ])
     
     async def _generate_example_responses(
         self,
@@ -558,16 +863,21 @@ class GapIdentifier:
             Generate example responses that would demonstrate the candidate has or is developing this qualification.
             """
             
-            response = await self.llm_service.generate_text(
+            response = await self.llm_manager.generate(
                 prompt=prompt,
                 role=LLMRole.GENERATOR,
                 session_id=session_id,
                 system_prompt=system_prompt,
-                db=db,
                 temperature=0.7
             )
             
-            return json.loads(response.content)
+            logger.info(f"Example responses LLM response: {response.content}")
+            try:
+                cleaned_content = _clean_json_response(response.content)
+                return json.loads(cleaned_content)
+            except json.JSONDecodeError as json_e:
+                logger.warning(f"Failed to parse JSON response: {json_e}. Cleaned content: {_clean_json_response(response.content)[:500]}")
+                return ["Provide specific examples from your experience", "Describe your learning approach", "Explain the impact of your work"]
             
         except Exception as e:
             logger.warning(f"Failed to generate example responses: {e}")
@@ -795,16 +1105,21 @@ class GapIdentifier:
             Focus on the most impactful actions that can be taken in the next 3-6 months.
             """
             
-            response = await self.llm_service.generate_text(
+            response = await self.llm_manager.generate(
                 prompt=prompt,
                 role=LLMRole.GENERATOR,
                 session_id=session_id,
                 system_prompt=system_prompt,
-                db=db,
                 temperature=0.6
             )
             
-            return json.loads(response.content)
+            logger.info(f"Recommendations LLM response: {response.content}")
+            try:
+                cleaned_content = _clean_json_response(response.content)
+                return json.loads(cleaned_content)
+            except json.JSONDecodeError as json_e:
+                logger.warning(f"Failed to parse JSON response: {json_e}. Cleaned content: {_clean_json_response(response.content)[:500]}")
+                return ["Seek additional training or certification in required skills", "Gain practical experience through projects or volunteering"]
             
         except Exception as e:
             logger.warning(f"Failed to generate recommendations: {e}")
@@ -938,16 +1253,21 @@ class GapIdentifier:
             Assess whether this gap has been resolved based on the user's responses.
             """
             
-            response = await self.llm_service.generate_text(
+            response = await self.llm_manager.generate(
                 prompt=prompt,
                 role=LLMRole.ANALYZER,
                 session_id=session_id,
                 system_prompt=system_prompt,
-                db=db,
                 temperature=0.2
             )
             
-            return json.loads(response.content)
+            logger.info(f"Gap analysis LLM response: {response.content}")
+            try:
+                cleaned_content = _clean_json_response(response.content)
+                return json.loads(cleaned_content)
+            except json.JSONDecodeError as json_e:
+                logger.warning(f"Failed to parse JSON response: {json_e}. Cleaned content: {_clean_json_response(response.content)[:500]}")
+                return {"gap_resolved": False, "confidence": 0.5, "reason": "Unable to analyze response"}
             
         except Exception as e:
             logger.warning(f"Failed to analyze gap responses: {e}")

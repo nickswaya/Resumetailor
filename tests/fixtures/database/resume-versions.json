@@ -1,0 +1,80 @@
+[
+  {
+    "id": "resume-001",
+    "user_id": "user-001", 
+    "version": 1,
+    "status": "processed",
+    "created_at": "2024-01-15T11:00:00Z",
+    "updated_at": "2024-01-15T11:30:00Z",
+    "original_content": {
+      "personal_info": {
+        "full_name": "John Doe",
+        "email": "john.doe@example.com",
+        "phone": "+1-555-123-4567",
+        "location": "San Francisco, CA",
+        "linkedin": "https://linkedin.com/in/johndoe",
+        "github": "https://github.com/johndoe"
+      },
+      "summary": "Experienced Full Stack Developer with 5+ years building scalable web applications",
+      "experience": [
+        {
+          "title": "Senior Software Engineer",
+          "company": "TechCorp",
+          "location": "San Francisco, CA",
+          "start_date": "2021-01",
+          "end_date": "present",
+          "description": "Lead development of web applications serving 100K+ users"
+        }
+      ],
+      "skills": ["JavaScript", "React", "Node.js", "Python", "PostgreSQL"]
+    },
+    "processed_content": {
+      "ats_score": 85,
+      "keyword_density": 0.12,
+      "readability_score": 78
+    },
+    "metadata": {
+      "file_size": 245000,
+      "pages": 1,
+      "processing_time_ms": 1250
+    }
+  },
+  {
+    "id": "resume-002",
+    "user_id": "user-002",
+    "version": 1,
+    "status": "processed", 
+    "created_at": "2024-02-01T15:00:00Z",
+    "updated_at": "2024-02-01T15:45:00Z",
+    "original_content": {
+      "personal_info": {
+        "full_name": "Jane Smith",
+        "email": "jane.smith@example.com",
+        "phone": "+1-555-987-6543",
+        "location": "New York, NY"
+      },
+      "summary": "Data Scientist with PhD in Statistics and 7 years of machine learning experience",
+      "experience": [
+        {
+          "title": "Senior Data Scientist",
+          "company": "DataCorp",
+          "location": "New York, NY", 
+          "start_date": "2019-03",
+          "end_date": "present",
+          "description": "Built ML models for predictive analytics and business intelligence"
+        }
+      ],
+      "skills": ["Python", "R", "TensorFlow", "SQL", "Tableau", "AWS"]
+    },
+    "processed_content": {
+      "ats_score": 92,
+      "keyword_density": 0.15,
+      "readability_score": 82
+    },
+    "metadata": {
+      "file_size": 189000,
+      "pages": 2,
+      "processing_time_ms": 1890
+    }
+  }
+]

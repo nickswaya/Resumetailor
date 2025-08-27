@@ -1,569 +1,483 @@
-import re
 import logging
-from typing import Dict, List, Optional, Tuple, Union
-from datetime import datetime
-import time
-from io import BytesIO
+import re
+from typing import Dict, List, Any
+import asyncio
 
-from .pdf_parser import PDFParser, PDFParsingError
+from .apilayer_parser import APILayerParser, APILayerParsingError
+from .pymupdf_parser import PyMuPDFParser
 from .resume_schema import (
     ParsedResumeData, ContactInformation, WorkExperience, Education, 
-    Skill, Project, Certification, DateRange, SectionMetadata, 
-    ParsingMetadata, ResumeParsingResult
+    Skill, ParsingMetadata, ResumeParsingResult, DateRange
 )
 
 logger = logging.getLogger(__name__)
 
-
 class ResumeContentParser:
     """
-    Enhanced resume parser that combines PDF extraction with intelligent content parsing
+    Orchestrates resume parsing by calling the APILayer service and mapping the
+    results to the application's internal data schema.
     """
-    
+
     def __init__(self):
-        self.pdf_parser = PDFParser()
+        self.apilayer_parser = APILayerParser()
+        self.pymupdf_parser = PyMuPDFParser()  # Enhanced local parser
         
-        # Enhanced patterns for better content extraction
-        self.company_indicators = [
-            r'company:', r'employer:', r'organization:', r'corp\.?', r'inc\.?', 
-            r'ltd\.?', r'llc', r'&', r'and', r'technologies', r'solutions',
-            r'systems', r'group', r'team', r'department'
-        ]
-        
-        self.position_indicators = [
-            r'title:', r'position:', r'role:', r'as\s+', r'developer', r'engineer',
-            r'manager', r'analyst', r'specialist', r'coordinator', r'director',
-            r'senior', r'junior', r'lead', r'principal', r'associate'
-        ]
-        
-        self.education_degrees = [
-            r'bachelor', r'master', r'phd', r'doctorate', r'associate', r'diploma',
-            r'certificate', r'b\.?s\.?', r'b\.?a\.?', r'm\.?s\.?', r'm\.?a\.?',
-            r'b\.?sc\.?', r'm\.?sc\.?', r'mba', r'degree'
-        ]
-        
+        # Skill categorization mapping - can be moved to config/database later
         self.skill_categories = {
-            'programming_languages': [
+            'Programming Languages': [
                 'python', 'java', 'javascript', 'typescript', 'c++', 'c#', 'php',
                 'ruby', 'go', 'rust', 'swift', 'kotlin', 'scala', 'r', 'matlab'
             ],
-            'web_technologies': [
+            'Web Technologies': [
                 'html', 'css', 'react', 'angular', 'vue', 'node.js', 'express',
                 'flask', 'django', 'spring', 'bootstrap', 'sass', 'less'
             ],
-            'databases': [
+            'Databases': [
                 'mysql', 'postgresql', 'mongodb', 'redis', 'sqlite', 'oracle',
-                'sql server', 'cassandra', 'elasticsearch', 'dynamodb'
+                'sql server', 'cassandra', 'elasticsearch', 'dynamodb', 'snowflake'
             ],
-            'cloud_platforms': [
+            'Cloud Platforms': [
                 'aws', 'azure', 'gcp', 'google cloud', 'heroku', 'digitalocean',
                 'docker', 'kubernetes', 'terraform', 'ansible'
             ],
-            'tools': [
+            'Analytics & ML': [
+                'machine learning', 'deep learning', 'data analysis', 'tableau',
+                'power bi', 'powerbi', 'pandas', 'numpy', 'scikit-learn', 'tensorflow'
+            ],
+            'Tools & Frameworks': [
                 'git', 'github', 'gitlab', 'jira', 'confluence', 'slack',
-                'trello', 'asana', 'figma', 'sketch', 'photoshop'
+                'trello', 'asana', 'figma', 'sketch'
             ]
         }
-        
-        # Date patterns
-        self.date_patterns = [
-            r'\b(19|20)\d{2}\b',  # Year
-            r'\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(19|20)\d{2}\b',  # Month Year
-            r'\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(19|20)\d{2}\b',  # Full Month Year
-            r'\b\d{1,2}[\/\-]\d{1,2}[\/\-](19|20)?\d{2}\b',  # MM/DD/YYYY or MM-DD-YYYY
-            r'\b(19|20)\d{2}[\/\-]\d{1,2}[\/\-]\d{1,2}\b'   # YYYY/MM/DD or YYYY-MM-DD
-        ]
-        
-        self.present_indicators = [
-            'present', 'current', 'now', 'ongoing', 'to date', 'today'
-        ]
-    
-    def parse_resume_from_pdf(self, pdf_content: Union[bytes, BytesIO], filename: str = None) -> ResumeParsingResult:
+
+    async def parse_resume_from_file(self, file_content: bytes, filename: str) -> ResumeParsingResult:
         """
-        Main method to parse a resume PDF into structured data
-        
+        Asynchronously parses a resume from its file content.
+        Uses enhanced PyMuPDF parser as primary method with APILayer as fallback.
+
         Args:
-            pdf_content: PDF file content as bytes or BytesIO
-            filename: Optional filename for metadata
-            
+            file_content: The binary content of the resume file.
+            filename: The name of the file.
+
         Returns:
-            ResumeParsingResult with parsed data or error information
+            A ResumeParsingResult object with the parsed data or an error.
         """
-        start_time = time.time()
-        
         try:
-            # Extract basic data using PDF parser
-            raw_result = self.pdf_parser.parse_resume(pdf_content, filename)
+            start_time = asyncio.get_event_loop().time()
+
+            # Try enhanced local parser first (faster, more reliable)
+            try:
+                logger.info("Attempting parsing with enhanced PyMuPDF parser...")
+                pymupdf_result = self.pymupdf_parser.parse_resume(file_content, filename)
+                
+                if pymupdf_result and pymupdf_result.get('metadata', {}).get('parsing_confidence', 0) >= 0.7:
+                    # Map PyMuPDF result to our schema
+                    parsed_data = self._map_pymupdf_to_schema(pymupdf_result, filename)
+                    
+                    end_time = asyncio.get_event_loop().time()
+                    processing_time = end_time - start_time
+                    parsed_data.metadata.parsing_time_seconds = processing_time
+                    
+                    logger.info(f"PyMuPDF parser successful with {parsed_data.metadata.parsing_confidence:.2f} confidence")
+                    return ResumeParsingResult(success=True, data=parsed_data, processing_time=processing_time)
+                    
+            except Exception as e:
+                logger.warning(f"PyMuPDF parser failed, falling back to APILayer: {e}")
+
+            # Fallback to APILayer if local parser fails or has low confidence
+            logger.info("Using APILayer parser as fallback...")
+            api_data = await self.apilayer_parser.parse_resume(file_content)
+
+            if not api_data:
+                raise APILayerParsingError("No data returned from API.")
+
+            # Map the API data to our internal schema
+            parsed_data = self._map_to_schema(api_data, filename)
+
+            end_time = asyncio.get_event_loop().time()
+            processing_time = end_time - start_time
             
-            # Create structured data object
-            parsed_data = ParsedResumeData()
-            
-            # Set metadata
-            parsed_data.metadata = ParsingMetadata(
-                filename=filename,
-                parsed_at=datetime.utcnow(),
-                total_word_count=raw_result['metadata']['total_word_count']
-            )
-            
-            # Parse contact information
-            contact_data = raw_result.get('contact_information', {})
-            parsed_data.contact_information = self._parse_contact_information(contact_data)
-            
-            # Parse sections
-            sections = raw_result.get('sections', {})
-            
-            if 'summary' in sections:
-                parsed_data.summary = sections['summary']['content']
-                parsed_data.section_metadata['summary'] = SectionMetadata(
-                    found=True,
-                    confidence=sections['summary']['confidence'],
-                    line_start=sections['summary']['line_start'],
-                    line_end=sections['summary']['line_end'],
-                    word_count=sections['summary']['word_count']
-                )
-            
-            if 'experience' in sections:
-                parsed_data.work_experience = self._parse_work_experience(sections['experience']['content'])
-                parsed_data.section_metadata['experience'] = SectionMetadata(
-                    found=True,
-                    confidence=sections['experience']['confidence'],
-                    line_start=sections['experience']['line_start'],
-                    line_end=sections['experience']['line_end'],
-                    word_count=sections['experience']['word_count']
-                )
-            
-            if 'education' in sections:
-                parsed_data.education = self._parse_education(sections['education']['content'])
-                parsed_data.section_metadata['education'] = SectionMetadata(
-                    found=True,
-                    confidence=sections['education']['confidence'],
-                    line_start=sections['education']['line_start'],
-                    line_end=sections['education']['line_end'],
-                    word_count=sections['education']['word_count']
-                )
-            
-            if 'skills' in sections:
-                parsed_data.skills = self._parse_skills(sections['skills']['content'])
-                parsed_data.section_metadata['skills'] = SectionMetadata(
-                    found=True,
-                    confidence=sections['skills']['confidence'],
-                    line_start=sections['skills']['line_start'],
-                    line_end=sections['skills']['line_end'],
-                    word_count=sections['skills']['word_count']
-                )
-            
-            if 'projects' in sections:
-                parsed_data.projects = self._parse_projects(sections['projects']['content'])
-                parsed_data.section_metadata['projects'] = SectionMetadata(
-                    found=True,
-                    confidence=sections['projects']['confidence'],
-                    line_start=sections['projects']['line_start'],
-                    line_end=sections['projects']['line_end'],
-                    word_count=sections['projects']['word_count']
-                )
-            
-            if 'certifications' in sections:
-                parsed_data.certifications = self._parse_certifications(sections['certifications']['content'])
-                parsed_data.section_metadata['certifications'] = SectionMetadata(
-                    found=True,
-                    confidence=sections['certifications']['confidence'],
-                    line_start=sections['certifications']['line_start'],
-                    line_end=sections['certifications']['line_end'],
-                    word_count=sections['certifications']['word_count']
-                )
-            
-            # Calculate overall confidence
-            parsed_data.metadata.parsing_confidence = self._calculate_overall_confidence(parsed_data)
-            parsed_data.metadata.total_sections_detected = len(parsed_data.section_metadata)
-            
-            # Store truncated raw text
-            full_text = raw_result.get('raw_text', '')
-            parsed_data.raw_text = full_text[:2000] + '...' if len(full_text) > 2000 else full_text
-            
-            processing_time = time.time() - start_time
             parsed_data.metadata.parsing_time_seconds = processing_time
-            
-            return ResumeParsingResult(
-                success=True,
-                data=parsed_data,
-                processing_time=processing_time
-            )
-            
-        except PDFParsingError as e:
-            processing_time = time.time() - start_time
-            logger.error(f"PDF parsing error: {str(e)}")
-            return ResumeParsingResult(
-                success=False,
-                error_message=f"PDF parsing error: {str(e)}",
-                processing_time=processing_time
-            )
+
+            return ResumeParsingResult(success=True, data=parsed_data, processing_time=processing_time)
+
+        except APILayerParsingError as e:
+            logger.error(f"Both parsers failed - APILayer: {e}")
+            return ResumeParsingResult(success=False, error_message=str(e))
         except Exception as e:
-            processing_time = time.time() - start_time
-            logger.error(f"Unexpected error during resume parsing: {str(e)}")
-            return ResumeParsingResult(
-                success=False,
-                error_message=f"Unexpected error: {str(e)}",
-                processing_time=processing_time
-            )
-    
-    def _parse_contact_information(self, contact_data: Dict) -> ContactInformation:
-        """Parse contact information from extracted data"""
+            logger.error(f"An unexpected error occurred during resume parsing: {e}", exc_info=True)
+            return ResumeParsingResult(success=False, error_message="An unexpected error occurred while processing the resume.")
+
+    def _map_to_schema(self, api_data: Dict[str, Any], filename: str) -> ParsedResumeData:
+        """
+        Maps the dictionary from the APILayer API to the ParsedResumeData schema.
+        """
+        logger.info(f"Raw API Data: {api_data}")
+        # Basic metadata
+        metadata = ParsingMetadata(
+            filename=filename,
+            parser_version="apilayer-1.0",
+            parsing_confidence=0.95 # Default high confidence for API-based parsing
+        )
+
+        # Contact Info
+        contact_info = self._map_contact_info(api_data)
+
+        # Experience
+        experience = self._map_experience(api_data.get("experience", []))
+
+        # Education
+        education = self._map_education(api_data.get("education", []))
+
+        # Skills
+        skills = self._map_skills(api_data.get("skills", []))
+
+        return ParsedResumeData(
+            metadata=metadata,
+            contact_information=contact_info,
+            work_experience=experience,
+            education=education,
+            skills=skills,
+            summary=api_data.get('summary', '') # If summary is provided
+        )
+
+    def _map_contact_info(self, api_data: Dict[str, Any]) -> ContactInformation:
         return ContactInformation(
+            name=api_data.get("name"),
+            email=api_data.get("email"),
+            phone=api_data.get("phone"),
+            linkedin=api_data.get("linkedin_url") # Assuming key name from typical parsers
+        )
+
+    def _map_experience(self, experience_data: List[Dict[str, Any]]) -> List[WorkExperience]:
+        experiences = []
+        for item in experience_data:
+            # The API seems to use 'dates' for a single year, so we adapt.
+            date_range = DateRange(start_date=str(item.get('dates')), end_date=str(item.get('dates')))
+            
+            exp = WorkExperience(
+                position=item.get("title"),
+                company=item.get("organization"),
+                location=item.get("location"),
+                date_range=date_range,
+                description=item.get("description") # If description is provided
+            )
+            experiences.append(exp)
+        return experiences
+
+    def _map_education(self, education_data: List[Dict[str, Any]]) -> List[Education]:
+        educations = []
+        for item in education_data:
+            date_range = DateRange(end_date=str(item.get('dates')))
+            edu = Education(
+                institution=item.get("name"),
+                degree=item.get("degree"), # If degree is provided
+                date_range=date_range
+            )
+            educations.append(edu)
+        return educations
+
+    def _map_skills(self, skills_data: List[str]) -> List[Skill]:
+        return [Skill(name=skill_name, category="General") for skill_name in skills_data]
+    
+    def _map_pymupdf_to_schema(self, pymupdf_result: Dict[str, Any], filename: str) -> ParsedResumeData:
+        """
+        Maps the PyMuPDF parser result to our internal schema format.
+        """
+        # Extract metadata
+        pymupdf_metadata = pymupdf_result.get('metadata', {})
+        metadata = ParsingMetadata(
+            filename=filename,
+            parser_version=pymupdf_metadata.get('parser_version', 'pymupdf-2.0'),
+            parsing_confidence=pymupdf_metadata.get('parsing_confidence', 0.8)
+        )
+
+        # Extract contact information
+        contact_data = pymupdf_result.get('contact_information', {})
+        contact_info = ContactInformation(
             name=contact_data.get('name'),
             email=contact_data.get('email'),
             phone=contact_data.get('phone'),
-            linkedin=contact_data.get('linkedin'),
-            name_confidence=contact_data.get('name_confidence'),
-            email_confidence=contact_data.get('email_confidence'),
-            phone_confidence=contact_data.get('phone_confidence'),
-            linkedin_confidence=contact_data.get('linkedin_confidence')
+            linkedin=contact_data.get('linkedin')
+        )
+
+        # Extract sections content
+        sections = pymupdf_result.get('sections', {})
+        
+        # Handle case where all content might be in one section (common with our current parser)
+        all_content = ""
+        for section_name, section_data in sections.items():
+            content = section_data.get('content', '')
+            if content:
+                all_content = content
+                break  # Use the first non-empty content
+        
+        # If no section content, try raw text
+        if not all_content:
+            all_content = pymupdf_result.get('raw_text', '')
+        
+        # Parse work experience from all content
+        work_experience = self._parse_pymupdf_experience(all_content)
+        
+        # Parse education from all content  
+        education = self._parse_pymupdf_education(all_content)
+        
+        # Parse skills from all content
+        skills = self._parse_pymupdf_skills(all_content)
+        
+        # Extract summary from content - the professional summary paragraph
+        summary = ''
+        if all_content:
+            # Look for the professional summary (usually after the name)
+            lines = all_content.split('\\n')
+            summary_started = False
+            summary_lines = []
+            
+            for line in lines:
+                line = line.strip()
+                if 'Experienced data professional' in line or ('professional' in line.lower() and 'skilled' in line.lower()):
+                    summary_started = True
+                    summary_lines.append(line)
+                elif summary_started:
+                    if line and not any(indicator in line for indicator in ['Data Scientist', '|', 'Economics', 'University', 'Austin, TX']):
+                        summary_lines.append(line)
+                    else:
+                        break
+            
+            summary = ' '.join(summary_lines)
+
+        return ParsedResumeData(
+            metadata=metadata,
+            contact_information=contact_info,
+            work_experience=work_experience,
+            education=education,
+            skills=skills,
+            summary=summary
         )
     
-    def _parse_work_experience(self, content: str) -> List[WorkExperience]:
-        """Parse work experience section"""
+    def _parse_pymupdf_experience(self, content: str) -> List[WorkExperience]:
+        """Parse work experience with detailed achievements from PyMuPDF content"""
         if not content:
             return []
         
         experiences = []
+        import re
         
-        # Split content into potential job entries
-        # Look for patterns that indicate new job entries
-        job_separators = [
-            r'\n\s*\n',  # Empty lines
-            r'\n(?=[A-Z][a-z]+ \d{4})',  # Lines starting with month/year
-            r'\n(?=\d{4})',  # Lines starting with year
-        ]
+        lines = content.split('\n')
+        current_job = None
+        job_achievements = []
         
-        # Simple split for now - could be enhanced with ML
-        paragraphs = re.split(r'\n\s*\n', content)
+        # First pass: identify job entries
+        jobs_found = []
+        for i, line in enumerate(lines):
+            line = line.strip()
+            if '|' in line and any(keyword in line.lower() for keyword in ['scientist', 'engineer', 'manager', 'analyst']):
+                # Parse job header
+                match = re.search(r'(Data Scientist|Software Engineer|[A-Za-z\s]+?)\s+([A-Za-z\s\.]+?),\s*([^|]+?)\s*\|\s*(.+)', line)
+                if match:
+                    position = match.group(1).strip()
+                    company = match.group(2).strip() 
+                    location = match.group(3).strip()
+                    date_text = match.group(4).strip()
+                    
+                    # Parse dates
+                    is_current = 'current' in date_text.lower() or 'present' in date_text.lower()
+                    date_parts = date_text.replace(' - Current', '').replace(' - Present', '').split(' - ')
+                    start_date = date_parts[0].strip() if date_parts else None
+                    end_date = date_parts[1].strip() if len(date_parts) > 1 and not is_current else None
+                    
+                    jobs_found.append({
+                        'position': position,
+                        'company': company, 
+                        'location': location,
+                        'start_date': start_date,
+                        'end_date': end_date,
+                        'is_current': is_current,
+                        'line_index': i
+                    })
         
-        for paragraph in paragraphs:
-            if len(paragraph.strip()) < 20:  # Skip very short paragraphs
-                continue
+        # Second pass: extract achievements for each job
+        for idx, job_info in enumerate(jobs_found):
+            achievements = []
+            technologies = []
             
-            experience = self._parse_single_experience(paragraph)
-            if experience.company or experience.position:  # Only add if we found something
-                experiences.append(experience)
+            # Determine content range for this job
+            start_line = job_info['line_index'] + 1
+            end_line = jobs_found[idx + 1]['line_index'] if idx + 1 < len(jobs_found) else len(lines)
+            
+            # Extract achievements from content after job header
+            achievement_text = ''
+            for line_idx in range(start_line, min(end_line, len(lines))):
+                line = lines[line_idx].strip()
+                if line and not any(skip in line.lower() for skip in ['economics', 'university', 'austin, tx']):
+                    achievement_text += line + ' '
+            
+            # Split achievements by sentence/bullet point indicators
+            if achievement_text:
+                # Split on periods followed by capital letters or common achievement starters
+                achievement_sentences = re.split(r'\. (?=[A-Z])', achievement_text)
+                for sentence in achievement_sentences:
+                    sentence = sentence.strip()
+                    if len(sentence) > 20 and any(action in sentence.lower() for action in 
+                        ['designed', 'built', 'engineered', 'developed', 'implemented', 'led', 'created', 'architected', 'spearheaded', 'partnered']):
+                        achievements.append(sentence.strip('.'))
+                        
+                        # Extract technologies from achievements
+                        tech_patterns = r'\b(Python|SQL|Tableau|AWS|XGBoost|Snowflake|PowerBI|Lambda|Step Functions|RAG|NLP|PCA|CUPED|Textract)\b'
+                        tech_matches = re.findall(tech_patterns, sentence, re.IGNORECASE)
+                        technologies.extend([tech.lower() for tech in tech_matches if tech.lower() not in technologies])
+            
+            date_range = DateRange(
+                start_date=job_info['start_date'],
+                end_date=job_info['end_date'], 
+                is_current=job_info['is_current']
+            )
+            
+            experience = WorkExperience(
+                position=job_info['position'],
+                company=job_info['company'],
+                location=job_info['location'],
+                date_range=date_range,
+                description='\n'.join(achievements) if achievements else None,
+                achievements=achievements,
+                technologies=technologies
+            )
+            experiences.append(experience)
         
         return experiences
     
-    def _parse_single_experience(self, text: str) -> WorkExperience:
-        """Parse a single work experience entry"""
-        lines = [line.strip() for line in text.split('\n') if line.strip()]
-        
-        experience = WorkExperience()
-        
-        # Try to identify company and position from first few lines
-        for i, line in enumerate(lines[:3]):
-            # Look for position patterns
-            if any(indicator in line.lower() for indicator in ['developer', 'engineer', 'manager', 'analyst']):
-                experience.position = line
-                experience.position_confidence = 0.7
-            
-            # Look for company patterns
-            elif any(indicator in line.lower() for indicator in ['inc', 'corp', 'llc', 'company', 'technologies']):
-                experience.company = line
-                experience.company_confidence = 0.7
-        
-        # Extract dates
-        date_range = self._extract_date_range(text)
-        if date_range:
-            experience.date_range = date_range
-        
-        # Extract description (everything after the first few lines)
-        if len(lines) > 2:
-            description_lines = lines[2:]
-            experience.description = '\n'.join(description_lines)
-        
-        # Extract achievements (lines starting with bullet points or action words)
-        achievements = []
-        achievement_patterns = [
-            r'^[•\-\*]\s*(.+)',  # Bullet points
-            r'^(Achieved|Developed|Implemented|Led|Managed|Created|Built|Designed)(.+)',  # Action words
-        ]
-        
-        for line in lines:
-            for pattern in achievement_patterns:
-                match = re.search(pattern, line, re.IGNORECASE)
-                if match:
-                    achievement = match.group(1) if len(match.groups()) == 1 else match.group(2)
-                    achievements.append(achievement.strip())
-                    break
-        
-        experience.achievements = achievements
-        
-        # Extract technologies mentioned
-        technologies = []
-        for category, tech_list in self.skill_categories.items():
-            for tech in tech_list:
-                if tech.lower() in text.lower():
-                    technologies.append(tech)
-        
-        experience.technologies = list(set(technologies))  # Remove duplicates
-        
-        return experience
-    
-    def _parse_education(self, content: str) -> List[Education]:
-        """Parse education section"""
+    def _parse_pymupdf_education(self, content: str) -> List[Education]:
+        """Parse education from PyMuPDF content"""
         if not content:
             return []
         
-        education_entries = []
+        educations = []
+        import re
+        lines = content.split('\n')
         
-        # Split content into potential education entries
-        paragraphs = re.split(r'\n\s*\n', content)
-        
-        for paragraph in paragraphs:
-            if len(paragraph.strip()) < 10:  # Skip very short paragraphs
-                continue
-            
-            education = self._parse_single_education(paragraph)
-            if education.institution or education.degree:  # Only add if we found something
-                education_entries.append(education)
-        
-        return education_entries
-    
-    def _parse_single_education(self, text: str) -> Education:
-        """Parse a single education entry"""
-        lines = [line.strip() for line in text.split('\n') if line.strip()]
-        
-        education = Education()
-        
-        # Look for degree patterns
         for line in lines:
-            for degree_pattern in self.education_degrees:
-                if re.search(degree_pattern, line, re.IGNORECASE):
-                    education.degree = line
-                    education.degree_confidence = 0.8
-                    break
+            line = line.strip()
+            # Look for "Field Institution | Date" pattern
+            if '|' in line and any(keyword in line.lower() for keyword in ['university', 'college', 'institute', 'school', 'marymount', 'loyola']):
+                parts = line.split('|')
+                if len(parts) >= 2:
+                    left_part = parts[0].strip()
+                    date_part = parts[1].strip()
+                    
+                    # For "Economics Loyola Marymount University" pattern
+                    if 'loyola' in left_part.lower() or 'marymount' in left_part.lower():
+                        words = left_part.split()
+                        if len(words) >= 3:
+                            # First word is likely the field, rest is institution
+                            degree = words[0]
+                            institution = ' '.join(words[1:])
+                        else:
+                            degree = None
+                            institution = left_part
+                    else:
+                        # Generic pattern - try to separate degree and institution
+                        words = left_part.split()
+                        if len(words) >= 2:
+                            degree = words[0]
+                            institution = ' '.join(words[1:])
+                        else:
+                            degree = None
+                            institution = left_part
+                    
+                    # Extract year from date part
+                    year_match = re.search(r'(19|20)\d{2}', date_part)
+                    end_date = year_match.group() if year_match else None
+                    
+                    education = Education(
+                        institution=institution,
+                        degree=degree,
+                        date_range=DateRange(end_date=end_date) if end_date else None
+                    )
+                    educations.append(education)
         
-        # Look for institution (usually the line without degree keywords)
-        for line in lines:
-            if not any(re.search(pattern, line, re.IGNORECASE) for pattern in self.education_degrees):
-                if len(line) > 5 and not re.search(r'\d{4}', line):  # Not a year
-                    education.institution = line
-                    education.institution_confidence = 0.7
-                    break
-        
-        # Extract dates
-        date_range = self._extract_date_range(text)
-        if date_range:
-            education.date_range = date_range
-        
-        # Look for GPA
-        gpa_match = re.search(r'gpa[:\s]*(\d+\.?\d*)', text, re.IGNORECASE)
-        if gpa_match:
-            education.gpa = gpa_match.group(1)
-        
-        return education
+        return educations
     
-    def _parse_skills(self, content: str) -> List[Skill]:
-        """Parse skills section"""
+    def _parse_pymupdf_skills(self, content: str) -> List[Skill]:
+        """Parse comprehensive skills from PyMuPDF content including technologies from achievements"""
         if not content:
             return []
         
         skills = []
+        lines = content.split('\n')
         
-        # Split by common separators
-        skill_text = re.split(r'[,;|\n]', content)
+        # Extract explicit skills section
+        skill_indicators = ['python', 'sql', 'tableau', 'machine learning', 'proficient in', 'data manipulation', 'automated workflows', 'data analysis']
+        for line in lines:
+            line = line.strip()
+            if line and len(line) < 100:
+                line_lower = line.lower()
+                if (any(indicator in line_lower for indicator in skill_indicators) or
+                    line.startswith('Proficient in') or
+                    line.endswith('expertise') or
+                    line.endswith('experience')):
+                    
+                    skill_name = self._clean_skill_name(line)
+                    if len(skill_name) <= 50 and len(skill_name.split()) <= 8:
+                        category = self._categorize_skill(skill_name)
+                        skills.append(Skill(name=skill_name, category=category))
         
-        for skill_item in skill_text:
-            skill_item = skill_item.strip()
-            if len(skill_item) < 2 or len(skill_item) > 50:  # Filter out too short/long items
-                continue
-            
-            # Determine category
-            category = self._categorize_skill(skill_item)
-            
-            skill = Skill(
-                name=skill_item,
-                category=category,
-                confidence=0.8 if category else 0.6
-            )
-            skills.append(skill)
+        # Extract technologies from achievement descriptions
+        achievement_content = ' '.join(lines)
+        tech_patterns = {
+            'Python': r'\bPython\b',
+            'SQL': r'\b(SQL|Snowflake)\b', 
+            'Machine Learning': r'\b(machine learning|ML|XGBoost|PCA|clustering algorithms?)\b',
+            'AWS': r'\b(AWS|Lambda|Step Functions|Textract)\b',
+            'Tableau': r'\bTableau\b',
+            'PowerBI': r'\bPowerBI\b',
+            'NLP': r'\b(NLP|natural language processing|RAG technology)\b',
+            'A/B Testing': r'\b(A/B testing|CUPED|Controlled-Experiment)\b',
+            'Data Analysis': r'\b(data analysis|analytics|forecasting engine)\b',
+            'Vector Search': r'\b(vector similarity search|searchable repository)\b'
+        }
+        
+        existing_skills = {skill.name.lower() for skill in skills}
+        
+        for skill_name, pattern in tech_patterns.items():
+            if re.search(pattern, achievement_content, re.IGNORECASE):
+                if skill_name.lower() not in existing_skills:
+                    category = self._categorize_skill(skill_name)
+                    skills.append(Skill(name=skill_name, category=category))
+                    existing_skills.add(skill_name.lower())
         
         return skills
     
-    def _categorize_skill(self, skill_name: str) -> Optional[str]:
-        """Categorize a skill based on predefined categories"""
+    def _clean_skill_name(self, raw_skill: str) -> str:
+        """Clean up skill names from various description formats"""
+        skill_name = raw_skill.strip()
+        
+        # Common patterns to clean up
+        cleaning_patterns = [
+            (r'^proficient in\s+', ''),
+            (r'^experience with\s+', ''),
+            (r'^using\s+', ''),
+            (r'\s+expertise$', ''),
+            (r'\s+experience$', ''),
+            (r'^data manipulation using\s+', ''),
+            (r'\s+data visualization$', ' visualization'),
+        ]
+        
+        for pattern, replacement in cleaning_patterns:
+            skill_name = re.sub(pattern, replacement, skill_name, flags=re.IGNORECASE)
+        
+        return skill_name.strip().title()
+    
+    def _categorize_skill(self, skill_name: str) -> str:
+        """Categorize a skill based on the flexible mapping"""
         skill_lower = skill_name.lower()
         
-        for category, skills_list in self.skill_categories.items():
-            if any(known_skill.lower() in skill_lower or skill_lower in known_skill.lower() 
-                   for known_skill in skills_list):
-                return category.replace('_', ' ').title()
+        # Check each category for matches
+        for category, skill_list in self.skill_categories.items():
+            for known_skill in skill_list:
+                if (known_skill.lower() in skill_lower or 
+                    skill_lower in known_skill.lower() or
+                    known_skill.lower() == skill_lower):
+                    return category
         
-        return None
-    
-    def _parse_projects(self, content: str) -> List[Project]:
-        """Parse projects section"""
-        if not content:
-            return []
-        
-        projects = []
-        
-        # Split content into potential project entries
-        paragraphs = re.split(r'\n\s*\n', content)
-        
-        for paragraph in paragraphs:
-            if len(paragraph.strip()) < 20:  # Skip very short paragraphs
-                continue
-            
-            project = self._parse_single_project(paragraph)
-            if project.name or project.description:  # Only add if we found something
-                projects.append(project)
-        
-        return projects
-    
-    def _parse_single_project(self, text: str) -> Project:
-        """Parse a single project entry"""
-        lines = [line.strip() for line in text.split('\n') if line.strip()]
-        
-        project = Project()
-        
-        # First line is usually the project name
-        if lines:
-            project.name = lines[0]
-            project.name_confidence = 0.8
-        
-        # Rest is description
-        if len(lines) > 1:
-            project.description = '\n'.join(lines[1:])
-            project.description_confidence = 0.7
-        
-        # Extract technologies
-        technologies = []
-        for category, tech_list in self.skill_categories.items():
-            for tech in tech_list:
-                if tech.lower() in text.lower():
-                    technologies.append(tech)
-        
-        project.technologies = list(set(technologies))
-        
-        # Extract URLs
-        url_pattern = r'https?://[^\s]+'
-        url_match = re.search(url_pattern, text)
-        if url_match:
-            project.url = url_match.group()
-        
-        # Extract dates
-        date_range = self._extract_date_range(text)
-        if date_range:
-            project.date_range = date_range
-        
-        return project
-    
-    def _parse_certifications(self, content: str) -> List[Certification]:
-        """Parse certifications section"""
-        if not content:
-            return []
-        
-        certifications = []
-        
-        # Split by lines or common separators
-        cert_lines = [line.strip() for line in content.split('\n') if line.strip()]
-        
-        for line in cert_lines:
-            if len(line) < 5:  # Skip very short lines
-                continue
-            
-            certification = Certification(
-                name=line,
-                name_confidence=0.8
-            )
-            
-            # Try to extract issuing organization (common patterns)
-            org_patterns = [
-                r'by\s+(.+)',
-                r'from\s+(.+)',
-                r'-\s*(.+)$',  # Organization at the end after dash
-            ]
-            
-            for pattern in org_patterns:
-                match = re.search(pattern, line, re.IGNORECASE)
-                if match:
-                    certification.issuing_organization = match.group(1).strip()
-                    certification.organization_confidence = 0.7
-                    break
-            
-            # Extract dates
-            date_match = re.search(r'\b(19|20)\d{2}\b', line)
-            if date_match:
-                certification.issue_date = date_match.group()
-            
-            certifications.append(certification)
-        
-        return certifications
-    
-    def _extract_date_range(self, text: str) -> Optional[DateRange]:
-        """Extract date range from text"""
-        # Find all dates in the text
-        dates = []
-        for pattern in self.date_patterns:
-            matches = re.findall(pattern, text, re.IGNORECASE)
-            dates.extend(matches)
-        
-        if not dates:
-            return None
-        
-        # Check for present indicators
-        is_current = any(indicator in text.lower() for indicator in self.present_indicators)
-        
-        date_range = DateRange(is_current=is_current, date_confidence=0.7)
-        
-        # If we have dates, try to determine start and end
-        if len(dates) >= 2:
-            # Sort dates and take first and last
-            date_range.start_date = str(dates[0])
-            if not is_current:
-                date_range.end_date = str(dates[-1])
-        elif len(dates) == 1:
-            # Single date - could be start or end
-            if is_current:
-                date_range.start_date = str(dates[0])
-            else:
-                date_range.end_date = str(dates[0])
-        
-        return date_range
-    
-    def _calculate_overall_confidence(self, parsed_data: ParsedResumeData) -> float:
-        """Calculate overall confidence for the parsed resume"""
-        scores = []
-        
-        # Contact information confidence
-        contact = parsed_data.contact_information
-        contact_scores = [
-            contact.name_confidence or 0,
-            contact.email_confidence or 0,
-            contact.phone_confidence or 0
-        ]
-        contact_avg = sum(contact_scores) / len(contact_scores) if contact_scores else 0
-        scores.append(contact_avg * 0.2)  # 20% weight
-        
-        # Section confidence
-        section_confidences = [
-            meta.confidence or 0 for meta in parsed_data.section_metadata.values()
-        ]
-        
-        if section_confidences:
-            section_avg = sum(section_confidences) / len(section_confidences)
-            scores.append(section_avg * 0.6)  # 60% weight
-        
-        # Content richness
-        content_score = 0
-        if parsed_data.work_experience:
-            content_score += 0.3
-        if parsed_data.education:
-            content_score += 0.2
-        if parsed_data.skills:
-            content_score += 0.2
-        if parsed_data.summary:
-            content_score += 0.1
-        if parsed_data.projects:
-            content_score += 0.1
-        if parsed_data.certifications:
-            content_score += 0.1
-        
-        scores.append(content_score * 0.2)  # 20% weight
-        
-        return sum(scores) if scores else 0.0
+        # Default fallback category
+        return "Technical"

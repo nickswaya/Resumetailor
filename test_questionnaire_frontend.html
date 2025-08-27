@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Questionnaire Frontend</title>
+    <script>
+        // Set up test data in sessionStorage for the frontend to use
+        function setupTestData() {
+            const testResumeData = {
+                "name": "Nicolas Swaya",
+                "email": "nickswaya@gmail.com",
+                "skills": [
+                    "Python", "SQL", "Machine Learning", "Deep Learning",
+                    "AWS", "Azure", "Snowflake", "PowerBI", "Tableau",
+                    "Docker", "Kubernetes", "Git", "A/B Testing"
+                ],
+                "work_experience": [
+                    {
+                        "company": "SciPlay",
+                        "position": "Data Scientist",
+                        "achievements": [
+                            "Designed and built an AI analytics system using RAG technology"
+                        ],
+                        "technologies": ["Python", "SQL", "Tableau", "Machine Learning"]
+                    }
+                ]
+            };
+            
+            const testJobDescription = `
+            Senior Data Scientist - Gaming Analytics
+            
+            Required:
+            - 5+ years data science experience  
+            - Extensive Snowflake experience (REQUIRED)
+            - Machine Learning model deployment
+            - A/B testing expertise
+            - Python, SQL, Tableau
+            - Leadership experience
+            
+            Nice to have:
+            - Kubernetes experience
+            - Game analytics background
+            `;
+            
+            // Store in sessionStorage
+            sessionStorage.setItem('manualResumeData', JSON.stringify(testResumeData));
+            sessionStorage.setItem('jobDescription', testJobDescription);
+            sessionStorage.setItem('workflowSessionId', 'test-session-' + Date.now());
+            
+            console.log('Test data set up in sessionStorage');
+            console.log('Resume data:', JSON.stringify(testResumeData, null, 2));
+            console.log('Job description:', testJobDescription);
+            
+            // Redirect to questionnaire page
+            window.location.href = 'http://localhost:3000/questionnaire';
+        }
+    </script>
+</head>
+<body>
+    <h1>Test Questionnaire Frontend</h1>
+    <p>This will set up test data and redirect to the questionnaire page.</p>
+    <button onclick="setupTestData()">Setup Test Data and Go to Questionnaire</button>
+    
+    <h2>Test Data Preview:</h2>
+    <h3>Resume Data:</h3>
+    <pre>
+{
+  "name": "Nicolas Swaya",
+  "email": "nickswaya@gmail.com", 
+  "skills": ["Python", "SQL", "Machine Learning", ...],
+  "work_experience": [...]
+}
+    </pre>
+    
+    <h3>Job Description:</h3>
+    <pre>
+Senior Data Scientist - Gaming Analytics
+
+Required:
+- 5+ years data science experience  
+- Extensive Snowflake experience (REQUIRED)
+- Machine Learning model deployment
+- A/B testing expertise
+- Python, SQL, Tableau
+- Leadership experience
+    </pre>
+</body>
+</html>

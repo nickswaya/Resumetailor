@@ -32,9 +32,9 @@ providers:
       reviewer: grok-beta
 
 fallback_order:
+  - google
   - openai
   - anthropic
-  - google
   - xai
 
 retry_settings:
@@ -50,18 +50,18 @@ cost_limits:
 roles:
   analyzer:
     description: "Analyzes job descriptions and resumes for skill extraction"
-    preferred_providers: ["openai", "anthropic"]
+    preferred_providers: ["google", "openai", "anthropic"]
     max_tokens: 2000
     temperature: 0.3
 
   generator:
     description: "Generates tailored resume content"
-    preferred_providers: ["anthropic", "openai"]
+    preferred_providers: ["google", "anthropic", "openai"]
     max_tokens: 4000
     temperature: 0.7
 
   reviewer:
     description: "Reviews and validates generated content"
-    preferred_providers: ["openai", "anthropic"]
+    preferred_providers: ["google", "openai", "anthropic"]
     max_tokens: 2000
     temperature: 0.2

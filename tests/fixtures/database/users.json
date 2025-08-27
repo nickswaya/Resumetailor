@@ -1,0 +1,59 @@
+[
+  {
+    "id": "user-001",
+    "email": "john.doe@example.com",
+    "created_at": "2024-01-15T10:30:00Z",
+    "updated_at": "2024-01-15T10:30:00Z",
+    "profile": {
+      "first_name": "John",
+      "last_name": "Doe",
+      "phone": "+1-555-123-4567",
+      "location": "San Francisco, CA"
+    },
+    "settings": {
+      "preferred_templates": ["modern", "professional"],
+      "notification_preferences": {
+        "email_updates": true,
+        "sms_updates": false
+      }
+    }
+  },
+  {
+    "id": "user-002", 
+    "email": "jane.smith@example.com",
+    "created_at": "2024-02-01T14:45:00Z",
+    "updated_at": "2024-02-01T14:45:00Z",
+    "profile": {
+      "first_name": "Jane",
+      "last_name": "Smith",
+      "phone": "+1-555-987-6543",
+      "location": "New York, NY"
+    },
+    "settings": {
+      "preferred_templates": ["executive", "academic"],
+      "notification_preferences": {
+        "email_updates": true,
+        "sms_updates": true
+      }
+    }
+  },
+  {
+    "id": "user-003",
+    "email": "test.user@testdomain.com",
+    "created_at": "2024-03-10T09:15:00Z", 
+    "updated_at": "2024-03-10T09:15:00Z",
+    "profile": {
+      "first_name": "Test",
+      "last_name": "User",
+      "phone": "+1-555-000-0000",
+      "location": "Austin, TX"
+    },
+    "settings": {
+      "preferred_templates": ["modern"],
+      "notification_preferences": {
+        "email_updates": false,
+        "sms_updates": false
+      }
+    }
+  }
+]

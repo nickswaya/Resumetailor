@@ -23,6 +23,7 @@ import {
   Security as SecurityIcon,
   Savings as SavingsIcon,
   CheckCircle as CheckIcon,
+  Edit as EditIcon,
 } from '@mui/icons-material';
 
 const Home: React.FC = () => {
@@ -52,10 +53,10 @@ const Home: React.FC = () => {
   ];
 
   const steps = [
-    'Upload your current resume (PDF format)',
+    'Enter your resume details manually OR upload a PDF',
     'Paste the job description you\'re applying for',
     'Choose from professional templates',
-    'Complete the interactive questionnaire',
+    'Complete AI-generated personalized questionnaire',
     'Download your tailored resume and cover letter',
   ];
 
@@ -72,11 +73,20 @@ const Home: React.FC = () => {
           <Button
             variant="contained"
             size="large"
+            startIcon={<EditIcon />}
+            onClick={() => navigate('/manual-entry')}
+            sx={{ mr: 2 }}
+          >
+            Enter Resume Details
+          </Button>
+          <Button
+            variant="outlined"
+            size="large"
             startIcon={<UploadIcon />}
             onClick={() => navigate('/upload')}
             sx={{ mr: 2 }}
           >
-            Get Started
+            Upload PDF
           </Button>
           <Button
             variant="outlined"
@@ -136,10 +146,10 @@ const Home: React.FC = () => {
               <Button
                 variant="contained"
                 fullWidth
-                startIcon={<UploadIcon />}
-                onClick={() => navigate('/upload')}
+                startIcon={<EditIcon />}
+                onClick={() => navigate('/manual-entry')}
               >
-                Start Now
+                Start Now - Enter Resume Details
               </Button>
             </CardActions>
           </Card>
@@ -198,10 +208,19 @@ const Home: React.FC = () => {
         <Button
           variant="contained"
           size="large"
+          startIcon={<EditIcon />}
+          onClick={() => navigate('/manual-entry')}
+          sx={{ mr: 2 }}
+        >
+          Enter Resume Details
+        </Button>
+        <Button
+          variant="outlined"
+          size="large"
           startIcon={<UploadIcon />}
           onClick={() => navigate('/upload')}
         >
-          Upload Your Resume
+          Upload PDF Instead
         </Button>
       </Box>
     </Container>

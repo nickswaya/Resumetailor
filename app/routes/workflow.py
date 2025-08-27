@@ -44,6 +44,40 @@ def get_config_manager() -> WorkflowConfigManager:
     return _config_manager_instance
 
 
+@router.get("/")
+async def get_workflow_info():
+    """
+    Get workflow service information and available functionality
+    
+    Returns:
+        Information about the workflow service and available endpoints
+    """
+    return {
+        "service": "Resume Workflow Orchestrator",
+        "description": "AI-powered workflow orchestration for end-to-end resume optimization",
+        "version": "1.0.0",
+        "endpoints": {
+            "execute": "POST /execute - Start workflow execution",
+            "status": "GET /status/{workflow_id} - Get workflow status",
+            "results": "GET /results/{workflow_id} - Get workflow results",
+            "cancel": "DELETE /cancel/{workflow_id} - Cancel workflow",
+            "configurations": "GET /configurations - List workflow configurations",
+            "configuration_details": "GET /configurations/{config_name} - Get configuration details",
+            "health": "GET /health - Service health check"
+        },
+        "features": [
+            "Multi-agent orchestration for resume optimization",
+            "Configurable workflow presets and custom configurations",
+            "Background task execution with progress tracking",
+            "Cost monitoring and budget management",
+            "Research-driven optimization strategies",
+            "Quality assurance validation"
+        ],
+        "workflow_presets": ["QUICK", "STANDARD", "COMPREHENSIVE", "RESEARCH_HEAVY"],
+        "execution_modes": ["DEVELOPMENT", "TESTING", "PRODUCTION"]
+    }
+
+
 # Request/Response Models
 class WorkflowExecutionRequest(BaseModel):
     """Request model for workflow execution"""
@@ -544,3 +578,30 @@ async def _execute_workflow_background(
     except Exception as e:
         logger.error(f"Workflow {workflow_id} failed: {e}")
         # In production, you'd want to update the workflow status to failed
+
+
+@router.get("/health")
+async def health_check(
+    orchestrator: ResumeWorkflowOrchestrator = Depends(get_orchestrator),
+    config_manager: WorkflowConfigManager = Depends(get_config_manager)
+):
+    """Health check for workflow services"""
+    
+    try:
+        return JSONResponse(content={
+            "status": "healthy",
+            "services": {
+                "orchestrator": "available",
+                "config_manager": "available"
+            }
+        })
+        
+    except Exception as e:
+        logger.error(f"Workflow service health check failed: {e}")
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "unhealthy",
+                "error": str(e)
+            }
+        )

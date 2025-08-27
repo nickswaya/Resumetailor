@@ -1,0 +1,42 @@
+{
+  "id": "job-001",
+  "title": "Senior Full Stack Software Engineer",
+  "company": "TechCorp Inc.",
+  "location": "San Francisco, CA",
+  "type": "Full-time",
+  "industry": "Technology",
+  "description": "We are looking for a Senior Full Stack Software Engineer to join our team. You will be responsible for developing and maintaining scalable web applications using modern technologies.",
+  "requirements": {
+    "required": [
+      "5+ years of software development experience",
+      "Proficiency in JavaScript/TypeScript",
+      "Experience with React.js and Node.js",
+      "Knowledge of SQL databases (PostgreSQL preferred)",
+      "RESTful API design and implementation",
+      "Version control with Git",
+      "Agile development methodologies"
+    ],
+    "preferred": [
+      "Python programming experience",
+      "AWS cloud services",
+      "Docker containerization",
+      "Test-driven development",
+      "Redux state management",
+      "Material-UI or similar component libraries",
+      "CI/CD pipeline experience"
+    ]
+  },
+  "skills": [
+    "JavaScript", "TypeScript", "React.js", "Node.js", "PostgreSQL", 
+    "RESTful APIs", "Git", "Agile", "Python", "AWS", "Docker", 
+    "TDD", "Redux", "Material-UI", "CI/CD"
+  ],
+  "experience_level": "Senior",
+  "salary_range": "$120,000 - $160,000",
+  "benefits": [
+    "Health insurance",
+    "401(k) matching",
+    "Flexible work arrangements",
+    "Professional development budget"
+  ]
+}

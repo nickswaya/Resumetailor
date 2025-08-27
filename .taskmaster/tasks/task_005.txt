@@ -1,0 +1,11 @@
+# Task ID: 5
+# Title: Implement Skills Matcher Agent
+# Status: done
+# Dependencies: 2, 3
+# Priority: medium
+# Description: Build agent to analyze job requirements and match them against resume skills with synonym detection
+# Details:
+Parse job descriptions to extract required skills and qualifications. Implement skill synonym detection and related competency mapping. Calculate skill match percentage between job requirements and resume. Prioritize skills by relevance and frequency in job posting. Create skills repository for session-based learning and suggestion system.
+
+# Test Strategy:
+Unit tests for skill extraction algorithms. Validation tests for synonym matching accuracy. Performance tests for large job descriptions.

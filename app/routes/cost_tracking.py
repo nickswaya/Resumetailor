@@ -24,6 +24,42 @@ router = APIRouter(prefix="/cost-tracking", tags=["cost-tracking"])
 security = HTTPBearer()
 
 
+@router.get("/")
+async def get_cost_tracking_info():
+    """
+    Get cost tracking service information and available functionality
+    
+    Returns:
+        Information about the cost tracking service and available endpoints
+    """
+    return {
+        "service": "Cost Tracking and Analytics",
+        "description": "Comprehensive LLM cost tracking, monitoring, and optimization system",
+        "version": "1.0.0",
+        "endpoints": {
+            "track": "POST /track - Track LLM API costs",
+            "summary": "GET /summary/{session_id} - Get cost summary",
+            "breakdown": "GET /breakdown/{session_id} - Get detailed cost breakdown",
+            "session": "GET /session/{session_id} - Get session costs",
+            "real_time": "GET /real-time/{session_id} - Real-time cost monitoring",
+            "alerts": "GET /alerts - Get cost alerts",
+            "budgets": "POST /budgets/set - Set cost budgets",
+            "analytics": "GET /analytics/report - Generate analytics reports",
+            "monitor": "POST /monitor/start - Start cost monitoring",
+            "optimize": "POST /optimize/analyze - Optimize costs",
+            "health": "GET /health - Service health check"
+        },
+        "features": [
+            "Real-time LLM cost tracking per session",
+            "Budget management and alerting system", 
+            "Cost analytics and reporting",
+            "Cost optimization recommendations",
+            "Multi-provider cost comparison",
+            "WebSocket real-time monitoring"
+        ]
+    }
+
+
 # Pydantic models for request/response
 class CostTrackingRequest(BaseModel):
     session_id: str

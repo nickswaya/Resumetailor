@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug SessionStorage</title>
+</head>
+<body>
+    <h1>SessionStorage Debug Tool</h1>
+    <button onclick="showSessionStorage()">Show All SessionStorage Data</button>
+    <button onclick="clearSessionStorage()">Clear SessionStorage</button>
+    
+    <h2>Current SessionStorage Contents:</h2>
+    <div id="output" style="background: #f0f0f0; padding: 20px; margin: 20px 0; white-space: pre-wrap;"></div>
+    
+    <script>
+        function showSessionStorage() {
+            const output = document.getElementById('output');
+            let content = 'SessionStorage Contents:\n\n';
+            
+            // Show all keys and values
+            for (let i = 0; i < sessionStorage.length; i++) {
+                const key = sessionStorage.key(i);
+                const value = sessionStorage.getItem(key);
+                content += `Key: "${key}"\n`;
+                content += `Value: ${value}\n\n`;
+            }
+            
+            if (sessionStorage.length === 0) {
+                content += 'SessionStorage is empty!\n';
+            }
+            
+            // Show specific keys we're looking for
+            content += '=== Specific Keys Check ===\n';
+            content += `manualResumeData: ${sessionStorage.getItem('manualResumeData') ? 'EXISTS' : 'MISSING'}\n`;
+            content += `parsedResumeData: ${sessionStorage.getItem('parsedResumeData') ? 'EXISTS' : 'MISSING'}\n`;
+            content += `jobDescription: ${sessionStorage.getItem('jobDescription') ? 'EXISTS' : 'MISSING'}\n`;
+            content += `workflowSessionId: ${sessionStorage.getItem('workflowSessionId') ? 'EXISTS' : 'MISSING'}\n`;
+            
+            output.textContent = content;
+        }
+        
+        function clearSessionStorage() {
+            sessionStorage.clear();
+            showSessionStorage();
+        }
+        
+        // Auto-show on page load
+        showSessionStorage();
+        
+        // Auto-refresh every 2 seconds
+        setInterval(showSessionStorage, 2000);
+    </script>
+</body>
+</html>

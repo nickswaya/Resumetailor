@@ -1,0 +1,11 @@
+# Task ID: 17
+# Title: Create Test Data and Fixture Management
+# Status: pending
+# Dependencies: 16
+# Priority: high
+# Description: Build comprehensive test data fixtures for consistent testing across all components
+# Details:
+Create sample resume PDFs with known content for parsing tests. Generate realistic job description fixtures covering various industries. Build mock LLM provider responses for deterministic testing. Set up database fixtures with user sessions and resume versions. Create template fixtures for document generation testing.
+
+# Test Strategy:
+At least 5 different resume PDF fixtures with varying complexity. 10+ job description fixtures covering different roles/industries. Mock responses for all LLM providers. Database can be reset to known state before each test suite. All fixtures load within 2 seconds for fast test execution.

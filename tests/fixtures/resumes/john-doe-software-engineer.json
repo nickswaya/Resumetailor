@@ -1,0 +1,129 @@
+{
+  "id": "resume-john-doe-001",
+  "personal_info": {
+    "full_name": "John Doe",
+    "email": "john.doe@email.com",
+    "phone": "+1 (555) 123-4567",
+    "location": "San Francisco, CA",
+    "linkedin": "https://linkedin.com/in/johndoe",
+    "github": "https://github.com/johndoe",
+    "website": "https://johndoe.dev"
+  },
+  "professional_summary": "Experienced Full Stack Software Engineer with 5+ years of expertise in building scalable web applications using modern JavaScript frameworks. Proven track record of leading development teams and delivering high-quality software solutions that serve millions of users.",
+  "experience": [
+    {
+      "title": "Senior Software Engineer",
+      "company": "TechCorp Inc.",
+      "location": "San Francisco, CA",
+      "start_date": "2021-03",
+      "end_date": "present",
+      "duration": "2 years 10 months",
+      "description": "Lead full-stack development of microservices architecture serving 2M+ daily active users. Built and maintained REST APIs using Node.js and Express.js with 99.9% uptime. Collaborated with product and design teams to implement responsive React.js applications with TypeScript.",
+      "achievements": [
+        "Reduced API response times by 45% through database optimization and caching strategies",
+        "Led migration from monolithic to microservices architecture, improving deployment frequency by 300%",
+        "Mentored 4 junior developers and established code review best practices",
+        "Implemented comprehensive test suite achieving 95% code coverage"
+      ],
+      "technologies": ["JavaScript", "TypeScript", "React.js", "Node.js", "Express.js", "PostgreSQL", "Redis", "Docker", "AWS"]
+    },
+    {
+      "title": "Software Engineer",
+      "company": "StartupXYZ",
+      "location": "San Francisco, CA", 
+      "start_date": "2019-06",
+      "end_date": "2021-02",
+      "duration": "1 year 8 months",
+      "description": "Developed full-stack web applications using MERN stack. Built responsive user interfaces and implemented backend services with RESTful APIs. Worked in agile environment with continuous deployment practices.",
+      "achievements": [
+        "Built customer dashboard reducing support tickets by 35%",
+        "Implemented automated testing pipeline with Jest and Cypress",
+        "Optimized database queries improving page load times by 60%",
+        "Contributed to open source libraries with 1000+ GitHub stars"
+      ],
+      "technologies": ["React.js", "Node.js", "MongoDB", "Express.js", "JavaScript", "HTML5", "CSS3", "Git"]
+    },
+    {
+      "title": "Junior Web Developer",
+      "company": "WebAgency Pro",
+      "location": "Berkeley, CA",
+      "start_date": "2018-08",
+      "end_date": "2019-05", 
+      "duration": "9 months",
+      "description": "Developed custom WordPress themes and plugins for client websites. Collaborated with designers to create pixel-perfect responsive websites. Maintained and updated existing client sites.",
+      "achievements": [
+        "Delivered 15+ client websites with 100% on-time completion rate",
+        "Improved website performance scores by average of 40%",
+        "Created reusable component library reducing development time by 25%"
+      ],
+      "technologies": ["WordPress", "PHP", "JavaScript", "jQuery", "HTML5", "CSS3", "MySQL"]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Bachelor of Science in Computer Science",
+      "institution": "University of California, Berkeley",
+      "location": "Berkeley, CA",
+      "graduation_date": "2018-05",
+      "gpa": "3.7/4.0",
+      "relevant_coursework": ["Data Structures", "Algorithms", "Software Engineering", "Database Systems", "Computer Networks"],
+      "honors": ["Dean's List (3 semesters)", "CS Department Scholarship Recipient"]
+    }
+  ],
+  "skills": {
+    "programming_languages": ["JavaScript", "TypeScript", "Python", "Java", "PHP"],
+    "frontend": ["React.js", "Vue.js", "HTML5", "CSS3", "Sass", "Material-UI", "Bootstrap"],
+    "backend": ["Node.js", "Express.js", "Django", "FastAPI", "REST APIs", "GraphQL"],
+    "databases": ["PostgreSQL", "MongoDB", "MySQL", "Redis"],
+    "cloud_devops": ["AWS", "Docker", "Kubernetes", "CI/CD", "Jenkins", "GitHub Actions"],
+    "tools": ["Git", "Webpack", "Babel", "Jest", "Cypress", "Postman", "Figma"]
+  },
+  "projects": [
+    {
+      "name": "E-commerce Platform",
+      "description": "Full-stack e-commerce application with payment processing, inventory management, and admin dashboard",
+      "technologies": ["React.js", "Node.js", "PostgreSQL", "Stripe API", "AWS"],
+      "github": "https://github.com/johndoe/ecommerce-platform",
+      "live_demo": "https://ecommerce-demo.johndoe.dev"
+    },
+    {
+      "name": "Real-time Chat Application", 
+      "description": "WebSocket-based chat app with rooms, user authentication, and message history",
+      "technologies": ["React.js", "Socket.io", "Express.js", "MongoDB"],
+      "github": "https://github.com/johndoe/chat-app"
+    }
+  ],
+  "certifications": [
+    {
+      "name": "AWS Certified Solutions Architect",
+      "issuer": "Amazon Web Services",
+      "date": "2022-09",
+      "credential_id": "AWS-SAA-12345"
+    },
+    {
+      "name": "MongoDB Certified Developer",
+      "issuer": "MongoDB Inc.",
+      "date": "2021-11",
+      "credential_id": "MDB-DEV-67890"
+    }
+  ],
+  "languages": [
+    {
+      "language": "English",
+      "proficiency": "Native"
+    },
+    {
+      "language": "Spanish", 
+      "proficiency": "Conversational"
+    }
+  ],
+  "metadata": {
+    "created_at": "2024-01-15T10:00:00Z",
+    "updated_at": "2024-01-15T10:00:00Z",
+    "version": "1.0",
+    "template": "modern-tech",
+    "ats_optimized": true,
+    "total_experience_years": 5.2,
+    "complexity_score": 8.5
+  }
+}

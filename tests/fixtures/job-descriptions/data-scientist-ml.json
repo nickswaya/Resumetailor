@@ -1,0 +1,41 @@
+{
+  "id": "job-002",
+  "title": "Data Scientist - Machine Learning",
+  "company": "DataAnalytics Pro",
+  "location": "New York, NY",
+  "type": "Full-time",
+  "industry": "Data Analytics",
+  "description": "Join our data science team to build machine learning models and drive data-driven decision making across the organization.",
+  "requirements": {
+    "required": [
+      "PhD or Master's in Computer Science, Statistics, or related field",
+      "3+ years of machine learning experience",
+      "Proficiency in Python and R",
+      "Experience with TensorFlow, PyTorch, or Scikit-learn",
+      "Statistical analysis and hypothesis testing",
+      "SQL and database management",
+      "Data visualization tools (Tableau, PowerBI, or Matplotlib)"
+    ],
+    "preferred": [
+      "Experience with big data tools (Spark, Hadoop)",
+      "Cloud platforms (AWS, GCP, Azure)",
+      "Deep learning and neural networks",
+      "A/B testing and experimental design",
+      "MLOps and model deployment",
+      "Natural language processing"
+    ]
+  },
+  "skills": [
+    "Python", "R", "Machine Learning", "TensorFlow", "PyTorch", 
+    "Scikit-learn", "Statistics", "SQL", "Tableau", "PowerBI", 
+    "Spark", "AWS", "Deep Learning", "A/B Testing", "MLOps", "NLP"
+  ],
+  "experience_level": "Mid-Senior",
+  "salary_range": "$130,000 - $180,000",
+  "benefits": [
+    "Comprehensive health coverage",
+    "Stock options",
+    "Research conference budget",
+    "Flexible remote work"
+  ]
+}

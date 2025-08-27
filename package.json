@@ -4,14 +4,22 @@
   "description": "AI-powered resume builder with task-master MCP integration",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "python -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload",
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "test:debug": "playwright test --debug",
+    "test:report": "playwright show-report",
+    "test:setup": "docker-compose -f docker-compose.test.yml up -d",
+    "test:teardown": "docker-compose -f docker-compose.test.yml down",
+    "test:full": "npm run test:setup && npm run test && npm run test:teardown"
   },
   "keywords": ["resume", "ai", "mcp", "task-master"],
   "author": "",
   "license": "ISC",
-  "dependencies": {
-    "task-master-ai": "^1.0.0"
+  "dependencies": {},
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "playwright": "^1.55.0"
   },
   "engines": {
     "node": ">=20.18.1"

@@ -18,6 +18,38 @@ from app.services.llm_providers.manager import LLMProviderManager
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/documents", tags=["documents"])
 
+
+@router.get("/")
+async def get_documents_info():
+    """
+    Get documents service information and available functionality
+    
+    Returns:
+        Information about the documents service and available endpoints
+    """
+    return {
+        "service": "Document Generation Service",
+        "description": "AI-powered document generation system for resumes and cover letters",
+        "version": "1.0.0",
+        "endpoints": {
+            "generate": "POST /generate/{session_id} - Generate documents for a session",
+            "status": "GET /status/{generation_id} - Get generation status",
+            "download": "GET /download/{document_id} - Download generated document",
+            "cover_letter": "POST /cover-letter - Generate standalone cover letter",
+            "list": "GET /list/{session_id} - List session documents",
+            "bulk_generate": "POST /bulk-generate - Bulk document generation",
+            "delete": "DELETE /{document_id} - Delete document",
+            "health": "GET /health - Service health check"
+        },
+        "features": [
+            "Resume generation in PDF and DOCX formats",
+            "AI-powered cover letter generation",
+            "Background processing with status tracking",
+            "Document download and management",
+            "Bulk generation capabilities"
+        ]
+    }
+
 # Global instances
 _document_generator: Optional[DocumentGenerator] = None
 _cover_letter_agent: Optional[CoverLetterAgent] = None
@@ -101,12 +133,27 @@ async def generate_documents(
                 detail=f"Session {session_id} not found"
             )
         
-        # Get resume data from session metadata
-        metadata = session.metadata or {}
-        resume_data = metadata.get("parsed_resume")
-        questionnaire_responses = metadata.get("questionnaire_responses", {})
+        # Get resume data from session analysis_results - with detailed debug logging
+        analysis_results = session.analysis_results or {}
+        logger.info(f"[DEBUG] Document generation for session {session_id}")
+        logger.info(f"[DEBUG] Session status: {session.session_status}")
+        logger.info(f"[DEBUG] Analysis results keys: {list(analysis_results.keys()) if analysis_results else 'None'}")
+        
+        # Log detailed contents of analysis_results
+        if analysis_results:
+            for key, value in analysis_results.items():
+                if key == "parsed_resume":
+                    logger.info(f"[DEBUG] Found parsed_resume with keys: {list(value.keys()) if isinstance(value, dict) else type(value)}")
+                else:
+                    logger.info(f"[DEBUG] Analysis result '{key}': {type(value)} - {len(str(value))} chars")
+        
+        resume_data = analysis_results.get("parsed_resume")
+        questionnaire_responses = analysis_results.get("questionnaire_responses", {})
         
         if not resume_data:
+            logger.error(f"[DEBUG] Resume data not found in session {session_id}")
+            logger.error(f"[DEBUG] Available keys in analysis_results: {list(analysis_results.keys()) if analysis_results else 'None'}")
+            logger.error(f"[DEBUG] Session original_resume_content length: {len(session.original_resume_content) if session.original_resume_content else 'None'}")
             raise HTTPException(
                 status_code=400,
                 detail="Resume data not found in session. Upload and parse resume first."
@@ -177,7 +224,9 @@ async def generate_documents(
                 generation_results["errors"].append(f"Cover letter generation failed: {str(e)}")
         
         # Store generation metadata
-        session.metadata["document_generation"] = generation_results
+        if not session.analysis_results:
+            session.analysis_results = {}
+        session.analysis_results["document_generation"] = generation_results
         db.commit()
         
         return JSONResponse(content={
@@ -437,7 +486,7 @@ async def list_session_documents(
                 detail=f"Session {session_id} not found"
             )
         
-        documents = session.metadata.get("documents", []) if session.metadata else []
+        documents = session.analysis_results.get("documents", []) if session.analysis_results else []
         
         # Filter by document type if specified
         if document_type:

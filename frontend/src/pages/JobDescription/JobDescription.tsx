@@ -138,7 +138,14 @@ const JobDescription: React.FC = () => {
         requirements: [],
       };
 
+      console.log('=== JOB DESCRIPTION SUBMISSION ===');
+      console.log('Job data to store:', JSON.stringify(jobData, null, 2));
+      
       sessionStorage.setItem('jobDescription', JSON.stringify(jobData));
+      
+      console.log('Job description stored in sessionStorage');
+      console.log('jobDescription key exists:', !!sessionStorage.getItem('jobDescription'));
+      
       navigate('/templates');
     }
   };

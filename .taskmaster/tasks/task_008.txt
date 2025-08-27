@@ -1,0 +1,11 @@
+# Task ID: 8
+# Title: Create Quality Assurance Agent with Validation System
+# Status: done
+# Dependencies: 6, 7
+# Priority: high
+# Description: Develop comprehensive QA agent to validate content quality, ATS compatibility, and trigger rework when needed
+# Details:
+Implement factual consistency validation against base resume. Add tone and style consistency checks. Create grammar and spelling verification. Build ATS compatibility scoring with keyword density analysis. Assign confidence scores to all sections. Implement automatic rework triggering for low-confidence content (<70%). Limit to maximum 2 rework iterations per section.
+
+# Test Strategy:
+Unit tests for each validation component. Integration tests for rework triggering logic. Quality benchmarking against manual reviews.

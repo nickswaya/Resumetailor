@@ -27,6 +27,54 @@ import FileUpload from '../../components/FileUpload/FileUpload';
 import { UploadProgress, UploadStatus, ResumeData } from '../../types';
 import apiService from '../../services/api';
 
+// Transform API response to frontend expected format
+const transformApiResponseToResumeData = (apiData: any): ResumeData => {
+  return {
+    personal_info: {
+      name: apiData.contact_information?.name || 'Unknown',
+      email: apiData.contact_information?.email || '',
+      phone: apiData.contact_information?.phone || '',
+      location: apiData.contact_information?.address || '',
+      linkedin: apiData.contact_information?.linkedin || '',
+      github: apiData.contact_information?.github || '',
+      website: apiData.contact_information?.website || '',
+    },
+    experience: apiData.work_experience?.map((exp: any) => ({
+      company: exp.company || 'Unknown Company',
+      position: exp.position || 'Unknown Position',
+      start_date: exp.start_date || '',
+      end_date: exp.end_date || '',
+      current: exp.is_current || false,
+      description: exp.description || '',
+      achievements: exp.achievements || [],
+    })) || [],
+    education: apiData.education?.map((edu: any) => ({
+      institution: edu.institution || 'Unknown Institution',
+      degree: edu.degree || 'Unknown Degree',
+      field_of_study: edu.field_of_study || '',
+      start_date: edu.start_date || '',
+      end_date: edu.end_date || '',
+      gpa: edu.gpa || undefined,
+    })) || [],
+    skills: apiData.skills?.map((skill: any) => ({
+      name: skill.name || skill,
+      category: 'technical', // Default category
+      proficiency: 'intermediate', // Default proficiency
+      years_experience: skill.years_experience || undefined,
+    })) || [],
+    projects: apiData.projects?.map((project: any) => ({
+      name: project.name || 'Unknown Project',
+      description: project.description || '',
+      technologies: project.technologies || [],
+      url: project.url || undefined,
+      start_date: project.date_range?.start_date || '',
+      end_date: project.date_range?.end_date || '',
+    })) || [],
+    certifications: apiData.certifications || [],
+    summary: apiData.summary || '',
+  };
+};
+
 const ResumeUpload: React.FC = () => {
   const [uploadProgress, setUploadProgress] = useState<UploadProgress[]>([]);
   const [parsedResumeData, setParsedResumeData] = useState<ResumeData | null>(null);
@@ -36,7 +84,8 @@ const ResumeUpload: React.FC = () => {
   const uploadMutation = useMutation({
     mutationFn: (file: File) => apiService.uploadResume(file),
     onSuccess: (data) => {
-      setParsedResumeData(data.resume_data);
+      const transformedData = transformApiResponseToResumeData(data.data);
+      setParsedResumeData(transformedData);
       setUploadProgress((prev) =>
         prev.map((progress) =>
           progress.status === UploadStatus.UPLOADING || progress.status === UploadStatus.PROCESSING

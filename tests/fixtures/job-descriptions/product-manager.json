@@ -1,0 +1,41 @@
+{
+  "id": "job-003",
+  "title": "Senior Product Manager",
+  "company": "InnovateTech",
+  "location": "Austin, TX",
+  "type": "Full-time",
+  "industry": "SaaS",
+  "description": "Lead product strategy and execution for our flagship SaaS platform, working closely with engineering, design, and business stakeholders.",
+  "requirements": {
+    "required": [
+      "5+ years of product management experience",
+      "Experience with B2B SaaS products",
+      "Strong analytical and problem-solving skills",
+      "Data-driven decision making",
+      "Experience with Agile/Scrum methodologies",
+      "Excellent communication and leadership skills",
+      "Bachelor's degree in Business, Engineering, or related field"
+    ],
+    "preferred": [
+      "MBA or advanced degree",
+      "Technical background or engineering experience",
+      "Experience with product analytics tools",
+      "Customer research and user experience design",
+      "Go-to-market strategy experience",
+      "International market experience"
+    ]
+  },
+  "skills": [
+    "Product Management", "B2B SaaS", "Analytics", "Agile", "Scrum",
+    "Leadership", "Strategy", "Market Research", "User Experience",
+    "Go-to-Market", "Stakeholder Management"
+  ],
+  "experience_level": "Senior",
+  "salary_range": "$140,000 - $180,000",
+  "benefits": [
+    "Equity package",
+    "Health and dental insurance",
+    "Unlimited PTO",
+    "Professional development stipend"
+  ]
+}

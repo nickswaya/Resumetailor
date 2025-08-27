@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Layout from './components/Layout/Layout';
 import Home from './pages/Home/Home';
 import ResumeUpload from './pages/ResumeUpload/ResumeUpload';
+import ManualEntry from './pages/ManualEntry/ManualEntry';
 import JobDescription from './pages/JobDescription/JobDescription';
 import TemplateSelection from './pages/TemplateSelection/TemplateSelection';
 import Questionnaire from './pages/Questionnaire/Questionnaire';
@@ -64,6 +65,7 @@ function App() {
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/upload" element={<ResumeUpload />} />
+                <Route path="/manual-entry" element={<ManualEntry />} />
                 <Route path="/job-description" element={<JobDescription />} />
                 <Route path="/templates" element={<TemplateSelection />} />
                 <Route path="/questionnaire" element={<Questionnaire />} />
