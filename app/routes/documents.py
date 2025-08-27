@@ -159,6 +159,15 @@ async def generate_documents(
                 detail="Resume data not found in session. Upload and parse resume first."
             )
         
+        # Check if resume data is placeholder data
+        if (isinstance(resume_data, dict) and 
+            resume_data.get("summary") == "Resume data not available - please upload resume first"):
+            logger.error(f"[DEBUG] Session {session_id} contains placeholder resume data")
+            raise HTTPException(
+                status_code=400,
+                detail="Session contains placeholder resume data. Please upload and parse a resume before generating documents."
+            )
+        
         generation_id = str(uuid.uuid4())
         
         # Process questionnaire insights if available

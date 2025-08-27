@@ -120,6 +120,9 @@ async def analyze_gaps(
             
             if not session:
                 # Create session if it doesn't exist
+                # Store resume data both in original_resume_content and analysis_results for compatibility
+                gap_results["parsed_resume"] = request.resume_data  # Store for document generation
+                
                 session = SessionModel(
                     session_id=request.session_id,
                     job_description=request.job_description,
@@ -133,6 +136,7 @@ async def analyze_gaps(
                 logger.info(f"Created new session {request.session_id}")
             else:
                 # Update existing session with gap analysis results
+                gap_results["parsed_resume"] = request.resume_data  # Store for document generation
                 session.analysis_results = gap_results
                 db.commit()
             logger.info(f"Stored gap analysis for session {request.session_id}")
@@ -363,11 +367,36 @@ async def submit_questionnaire_responses(
             )
         
         # Reconstruct resume data
-        try:
-            import json
-            resume_data = json.loads(session.original_resume_content) if isinstance(session.original_resume_content, str) else session.original_resume_content
-        except:
-            resume_data = {}
+        resume_data = None
+        if session.original_resume_content:
+            try:
+                import json
+                if isinstance(session.original_resume_content, str):
+                    resume_data = json.loads(session.original_resume_content)
+                else:
+                    resume_data = session.original_resume_content
+            except Exception as e:
+                logger.warning(f"Failed to parse original_resume_content: {e}")
+                resume_data = None
+        
+        # Check if we have parsed resume data in analysis_results
+        if not resume_data and session.analysis_results:
+            existing_parsed = session.analysis_results.get("parsed_resume")
+            if existing_parsed and existing_parsed != {}:
+                resume_data = existing_parsed
+                logger.info("Using existing parsed resume data from analysis_results")
+        
+        # If still no resume data, provide a warning but continue
+        if not resume_data:
+            logger.warning(f"No resume data found for session {session_id}. Document generation may fail.")
+            # Create a minimal placeholder resume data so questionnaire can complete
+            resume_data = {
+                "personal_info": {"name": "Unknown", "email": "", "phone": ""},
+                "experience": [],
+                "education": [],
+                "skills": [],
+                "summary": "Resume data not available - please upload resume first"
+            }
         
         # Process responses (simplified processing without complex interface)
         processed_responses = {
