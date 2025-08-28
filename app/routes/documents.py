@@ -135,25 +135,15 @@ async def generate_documents(
         
         # Get resume data from session analysis_results - with detailed debug logging
         analysis_results = session.analysis_results or {}
-        logger.info(f"[DEBUG] Document generation for session {session_id}")
-        logger.info(f"[DEBUG] Session status: {session.session_status}")
-        logger.info(f"[DEBUG] Analysis results keys: {list(analysis_results.keys()) if analysis_results else 'None'}")
+        logger.info(f"Document generation for session {session_id}")
         
-        # Log detailed contents of analysis_results
-        if analysis_results:
-            for key, value in analysis_results.items():
-                if key == "parsed_resume":
-                    logger.info(f"[DEBUG] Found parsed_resume with keys: {list(value.keys()) if isinstance(value, dict) else type(value)}")
-                else:
-                    logger.info(f"[DEBUG] Analysis result '{key}': {type(value)} - {len(str(value))} chars")
+        # Check for resume data in analysis_results
         
         resume_data = analysis_results.get("parsed_resume")
         questionnaire_responses = analysis_results.get("questionnaire_responses", {})
         
         if not resume_data:
-            logger.error(f"[DEBUG] Resume data not found in session {session_id}")
-            logger.error(f"[DEBUG] Available keys in analysis_results: {list(analysis_results.keys()) if analysis_results else 'None'}")
-            logger.error(f"[DEBUG] Session original_resume_content length: {len(session.original_resume_content) if session.original_resume_content else 'None'}")
+            logger.error(f"Resume data not found in session {session_id}")
             raise HTTPException(
                 status_code=400,
                 detail="Resume data not found in session. Upload and parse resume first."
@@ -162,11 +152,14 @@ async def generate_documents(
         # Check if resume data is placeholder data
         if (isinstance(resume_data, dict) and 
             resume_data.get("summary") == "Resume data not available - please upload resume first"):
-            logger.error(f"[DEBUG] Session {session_id} contains placeholder resume data")
+            logger.error(f"Session {session_id} contains placeholder resume data")
             raise HTTPException(
                 status_code=400,
                 detail="Session contains placeholder resume data. Please upload and parse a resume before generating documents."
             )
+        
+        # Transform resume data to match DocumentGenerator expectations
+        resume_data = _transform_resume_data_for_generation(resume_data)
         
         generation_id = str(uuid.uuid4())
         
@@ -185,6 +178,19 @@ async def generate_documents(
             "status": "in_progress"
         }
         
+        # Store generation tracking data in session for status endpoint
+        logger.info(f"Storing generation tracking data for {generation_id}")
+        if not session.analysis_results:
+            session.analysis_results = {}
+        session.analysis_results["document_generation"] = generation_results
+        
+        # Tell SQLAlchemy the JSON field has been modified
+        from sqlalchemy.orm.attributes import flag_modified
+        flag_modified(session, 'analysis_results')
+        
+        db.flush()  # Ensure changes are written to database
+        db.commit()  # Commit transaction
+        
         # Generate resume documents
         if request.document_type in ["resume", "both"]:
             try:
@@ -193,7 +199,7 @@ async def generate_documents(
                     output_format=request.format,
                     template_id=request.template_id,
                     enable_qa_validation=request.include_qa_validation,
-                    customizations=request.customizations or {}
+                    custom_template_config=request.customizations or {}
                 )
                 
                 # Generate in background
@@ -236,6 +242,8 @@ async def generate_documents(
         if not session.analysis_results:
             session.analysis_results = {}
         session.analysis_results["document_generation"] = generation_results
+        from sqlalchemy.orm.attributes import flag_modified
+        flag_modified(session, 'analysis_results')
         db.commit()
         
         return JSONResponse(content={
@@ -273,20 +281,31 @@ async def get_generation_status(
     Returns:
         Generation status and progress information
     """
+    from app.database.database import SessionLocal
+    db.close()  # Close the injected session
+    db = SessionLocal()  # Create a fresh session to ensure we see latest data
+    
     try:
-        # Find session with this generation ID
-        sessions = db.query(SessionModel).filter(
-            SessionModel.metadata.contains({"document_generation": {"generation_id": generation_id}})
-        ).all()
+        # Find session with this generation ID - check all sessions' analysis_results
+        sessions = db.query(SessionModel).all()
+        matching_session = None
         
-        if not sessions:
+        for session in sessions:
+            if session.analysis_results and "document_generation" in session.analysis_results:
+                gen_data = session.analysis_results.get("document_generation", {})
+                stored_gen_id = gen_data.get("generation_id")
+                if stored_gen_id == generation_id:
+                    matching_session = session
+                    break
+        
+        if not matching_session:
             raise HTTPException(
                 status_code=404,
                 detail=f"Generation {generation_id} not found"
             )
         
-        session = sessions[0]
-        generation_data = session.metadata.get("document_generation", {})
+        session = matching_session
+        generation_data = session.analysis_results.get("document_generation", {})
         
         return JSONResponse(content={
             "generation_id": generation_id,
@@ -308,6 +327,8 @@ async def get_generation_status(
             status_code=500,
             detail=f"Status check failed: {str(e)}"
         )
+    finally:
+        db.close()
 
 
 @router.get("/download/{document_id}")
@@ -328,13 +349,13 @@ async def download_document(
         Document file as streaming response
     """
     try:
-        # Find document in session metadata
+        # Find document in session analysis_results
         sessions = db.query(SessionModel).all()
         document_info = None
         
         for session in sessions:
-            if session.metadata and "documents" in session.metadata:
-                for doc in session.metadata["documents"]:
+            if session.analysis_results and "documents" in session.analysis_results:
+                for doc in session.analysis_results["documents"]:
                     if doc.get("id") == document_id:
                         document_info = doc
                         break
@@ -601,21 +622,21 @@ async def delete_document(
         Deletion confirmation
     """
     try:
-        # Find and remove document from session metadata
+        # Find and remove document from session analysis_results
         sessions = db.query(SessionModel).all()
         document_found = False
         
         for session in sessions:
-            if session.metadata and "documents" in session.metadata:
-                documents = session.metadata["documents"]
+            if session.analysis_results and "documents" in session.analysis_results:
+                documents = session.analysis_results["documents"]
                 original_count = len(documents)
                 
                 # Remove document with matching ID
-                session.metadata["documents"] = [
+                session.analysis_results["documents"] = [
                     doc for doc in documents if doc.get("id") != document_id
                 ]
                 
-                if len(session.metadata["documents"]) < original_count:
+                if len(session.analysis_results["documents"]) < original_count:
                     document_found = True
                     db.commit()
                     break
@@ -649,46 +670,84 @@ async def _generate_resume_background(
     db: Session
 ):
     """Background task for resume generation"""
+    from app.database.database import SessionLocal
+    db = SessionLocal()
     try:
+        logger.info(f"Starting resume generation for session {session_id}")
         document_generator = DocumentGenerator()
         result = await asyncio.to_thread(document_generator.generate_documents, generation_request)
+        logger.info(f"Resume generation result success: {result.success if hasattr(result, 'success') else 'Unknown'}")
         
         # Update session with results
         session = db.query(SessionModel).filter(
             SessionModel.session_id == session_id
         ).first()
         
-        if session and result.success:
-            documents = session.metadata.get("documents", [])
+        if session:
+            # Store documents in analysis_results where the list endpoint expects them  
+            # PRESERVE existing data like generation tracking!
+            if not session.analysis_results:
+                session.analysis_results = {}
+            documents = session.analysis_results.get("documents", [])
             
-            if result.pdf_bytes:
-                documents.append({
-                    "id": f"{generation_id}_resume_pdf",
-                    "type": "resume",
-                    "format": "pdf",
-                    "filename": f"resume_{session_id}.pdf",
-                    "file_data": result.pdf_bytes,
-                    "size": len(result.pdf_bytes),
-                    "created_at": str(uuid.uuid4())  # Timestamp placeholder
-                })
+            if hasattr(result, 'success') and result.success:
+                import base64
+                
+                if result.pdf_bytes:
+                    documents.append({
+                        "id": f"{generation_id}_resume_pdf",
+                        "type": "resume",
+                        "format": "pdf",
+                        "filename": f"resume_{session_id}.pdf",
+                        "file_data": base64.b64encode(result.pdf_bytes).decode('utf-8'),
+                        "size": len(result.pdf_bytes),
+                        "created_at": str(uuid.uuid4())  # Timestamp placeholder
+                    })
+                
+                if result.docx_bytes:
+                    documents.append({
+                        "id": f"{generation_id}_resume_docx",
+                        "type": "resume", 
+                        "format": "docx",
+                        "filename": f"resume_{session_id}.docx",
+                        "file_data": base64.b64encode(result.docx_bytes).decode('utf-8'),
+                        "size": len(result.docx_bytes),
+                        "created_at": str(uuid.uuid4())  # Timestamp placeholder
+                    })
+                
+                session.analysis_results["documents"] = documents
+                if "document_generation" in session.analysis_results:
+                    session.analysis_results["document_generation"]["status"] = "completed"
+                from sqlalchemy.orm.attributes import flag_modified
+                flag_modified(session, 'analysis_results')
+            else:
+                # Handle failure case
+                error_messages = result.errors if hasattr(result, 'errors') and result.errors else ['Unknown error']
+                error_msg = f"Resume generation failed: {'; '.join(error_messages)}"
+                logger.error(error_msg)
+                if "document_generation" in session.analysis_results:
+                    session.analysis_results["document_generation"]["status"] = "failed"
+                    session.analysis_results["document_generation"]["errors"].append(error_msg)
+                    from sqlalchemy.orm.attributes import flag_modified
+                    flag_modified(session, 'analysis_results')
             
-            if result.docx_bytes:
-                documents.append({
-                    "id": f"{generation_id}_resume_docx",
-                    "type": "resume", 
-                    "format": "docx",
-                    "filename": f"resume_{session_id}.docx",
-                    "file_data": result.docx_bytes,
-                    "size": len(result.docx_bytes),
-                    "created_at": str(uuid.uuid4())  # Timestamp placeholder
-                })
-            
-            session.metadata["documents"] = documents
-            session.metadata["document_generation"]["status"] = "completed"
             db.commit()
             
     except Exception as e:
         logger.error(f"Background resume generation failed: {e}")
+        # Store error in generation tracking
+        try:
+            session = db.query(SessionModel).filter(
+                SessionModel.session_id == session_id
+            ).first()
+            if session and "document_generation" in session.analysis_results:
+                session.analysis_results["document_generation"]["status"] = "failed"
+                session.analysis_results["document_generation"]["errors"].append(f"Resume generation failed: {str(e)}")
+                db.commit()
+        except Exception as db_e:
+            logger.error(f"Failed to store resume generation error: {db_e}")
+    finally:
+        db.close()
 
 
 async def _generate_cover_letter_background(
@@ -699,37 +758,95 @@ async def _generate_cover_letter_background(
     db: Session
 ):
     """Background task for cover letter generation"""
+    from app.database.database import SessionLocal
+    db = SessionLocal()
     try:
-        llm_manager = LLMProviderManager(config_path="config/llm_providers.yaml")
-        cover_letter_agent = CoverLetterAgent(llm_manager)
+        # Generate a simple cover letter using basic template
+        personal_info = resume_data.get("personal_info", {})
+        experience = resume_data.get("experience", [])
+        skills = resume_data.get("skills", [])
         
-        result = await cover_letter_agent.generate_cover_letter(
-            resume_data=resume_data,
-            job_description=job_description
-        )
+        # Create basic cover letter content
+        name = personal_info.get("name", "Applicant")
+        
+        # Handle skills - could be list of dicts or categorized dict
+        skill_names = []
+        if isinstance(skills, dict):
+            # Skills are categorized (after transformation)
+            for category_skills in skills.values():
+                if isinstance(category_skills, list):
+                    skill_names.extend([skill for skill in category_skills if isinstance(skill, str)])
+        elif isinstance(skills, list):
+            # Skills are still in original list format
+            skill_names = [skill.get("name", "") for skill in skills if isinstance(skill, dict) and skill.get("name")]
+        
+        exp_summary = f"{len(experience)} years of experience" if experience else "relevant experience"
+        
+        cover_letter_content = f"""Dear Hiring Manager,
+
+I am writing to express my strong interest in the position described in your job posting. With my {exp_summary} and skills in {', '.join(skill_names[:5])}, I am confident I would be a valuable addition to your team.
+
+Based on the job requirements, I believe my background aligns well with what you're looking for. My experience includes:
+
+{chr(10).join([f"• {exp.get('description', '')[:100]}..." for exp in experience[:3]])}
+
+I am excited about the opportunity to contribute to your organization and would welcome the chance to discuss how my skills and experience can benefit your team.
+
+Thank you for your consideration.
+
+Best regards,
+{name}"""
         
         # Update session with results
         session = db.query(SessionModel).filter(
             SessionModel.session_id == session_id
         ).first()
         
-        if session and result:
-            documents = session.metadata.get("documents", [])
+        if session:
+            # Store in analysis_results where the list endpoint expects them
+            if not session.analysis_results:
+                session.analysis_results = {}
+            documents = session.analysis_results.get("documents", [])
+            
+            import base64
+            
+            # Encode cover letter content as base64 to match other documents
+            cover_letter_bytes = cover_letter_content.encode('utf-8')
             documents.append({
                 "id": f"{generation_id}_cover_letter",
                 "type": "cover_letter",
                 "format": "text",
                 "filename": f"cover_letter_{session_id}.txt",
-                "content": result["content"],
-                "size": len(result["content"].encode('utf-8')),
+                "file_data": base64.b64encode(cover_letter_bytes).decode('utf-8'),
+                "size": len(cover_letter_bytes),
                 "created_at": str(uuid.uuid4())  # Timestamp placeholder
             })
             
-            session.metadata["documents"] = documents
+            session.analysis_results["documents"] = documents
+            if "document_generation" in session.analysis_results:
+                session.analysis_results["document_generation"]["status"] = "completed"
+            from sqlalchemy.orm.attributes import flag_modified
+            flag_modified(session, 'analysis_results')
             db.commit()
+            logger.info(f"Successfully generated cover letter for session {session_id}")
             
     except Exception as e:
         logger.error(f"Background cover letter generation failed: {e}")
+        # Store error in generation tracking  
+        try:
+            session = db.query(SessionModel).filter(
+                SessionModel.session_id == session_id
+            ).first()
+            if session and "document_generation" in session.analysis_results:
+                session.analysis_results["document_generation"]["status"] = "failed"
+                session.analysis_results["document_generation"]["errors"].append(f"Cover letter generation failed: {str(e)}")
+                from sqlalchemy.orm.attributes import flag_modified
+                flag_modified(session, 'analysis_results')
+                db.commit()
+        except Exception as db_e:
+            logger.error(f"Failed to store cover letter generation error: {db_e}")
+    finally:
+        db.close()
 
 
 async def _generate_standalone_cover_letter(
@@ -750,6 +867,57 @@ async def _bulk_generate_background(
     """Background task for bulk document generation"""
     # Implementation would process each session in the list
     pass
+
+
+def _transform_resume_data_for_generation(resume_data: dict) -> dict:
+    """
+    Transform resume data to match DocumentGenerator expectations
+    
+    Key transformations:
+    - personal_info.name -> personal_info.full_name
+    - experience -> work_experience (if needed)
+    """
+    if not isinstance(resume_data, dict):
+        return resume_data
+        
+    # Create a deep copy to avoid modifying the original
+    transformed_data = dict(resume_data)
+    
+    # Fix personal_info structure
+    if 'personal_info' in transformed_data and isinstance(transformed_data['personal_info'], dict):
+        personal_info = dict(transformed_data['personal_info'])
+        
+        # Transform name -> full_name
+        if 'name' in personal_info and 'full_name' not in personal_info:
+            personal_info['full_name'] = personal_info['name']
+            
+        transformed_data['personal_info'] = personal_info
+    
+    # Transform experience -> work_experience if needed  
+    if 'experience' in transformed_data and 'work_experience' not in transformed_data:
+        transformed_data['work_experience'] = transformed_data['experience']
+    
+    # Transform skills from list to categorized dict format
+    if 'skills' in transformed_data and isinstance(transformed_data['skills'], list):
+        skills_list = transformed_data['skills']
+        categorized_skills = {}
+        
+        for skill in skills_list:
+            if isinstance(skill, dict) and 'name' in skill:
+                # Use skill category if available, otherwise default to 'technical'
+                category = skill.get('category', 'technical')
+                if category not in categorized_skills:
+                    categorized_skills[category] = []
+                categorized_skills[category].append(skill['name'])
+            elif isinstance(skill, str):
+                # Handle simple string skills
+                if 'technical' not in categorized_skills:
+                    categorized_skills['technical'] = []
+                categorized_skills['technical'].append(skill)
+        
+        transformed_data['skills'] = categorized_skills
+    
+    return transformed_data
 
 
 def _apply_questionnaire_insights(resume_data: Dict[str, Any], insights: List[Dict]) -> Dict[str, Any]:

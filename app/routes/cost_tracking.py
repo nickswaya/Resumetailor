@@ -206,9 +206,9 @@ async def get_cost_summary(
                     "component": agent,
                     "operation": "llm_call",
                     "provider": "various",
-                    "cost": cost
+                    "cost": float(cost_metrics.total_cost)
                 }
-                for agent, cost in breakdown.by_agent.items()
+                for agent, cost_metrics in breakdown.agent_breakdown.items()
             ]
         }
         

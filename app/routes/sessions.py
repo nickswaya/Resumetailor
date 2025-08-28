@@ -111,7 +111,7 @@ async def create_session(
                 "company_name": request.company_name,
                 "status": "created",
                 "created_at": new_session.created_at.isoformat(),
-                "metadata": new_session.metadata
+                "metadata": new_session.analysis_results
             },
             "next_steps": [
                 "Upload resume for parsing",
@@ -163,11 +163,11 @@ async def get_session(
         session_data = {
             "session_id": session_id,
             "job_description": session.job_description,
-            "status": session.metadata.get("status", "active") if session.metadata else "active",
+            "status": session.analysis_results.get("status", "active") if session.analysis_results else "active",
             "created_at": session.created_at.isoformat(),
             "updated_at": session.updated_at.isoformat(),
             "workflow_progress": _calculate_workflow_progress(session),
-            "metadata": session.metadata or {}
+            "metadata": session.analysis_results or {}
         }
         
         # Add resume data if requested
@@ -185,12 +185,12 @@ async def get_session(
                     "created_at": latest_resume.created_at.isoformat()
                 }
                 
-                if session.metadata and "parsed_resume" in session.metadata:
-                    session_data["resume"]["data"] = session.metadata["parsed_resume"]
+                if session.analysis_results and "parsed_resume" in session.analysis_results:
+                    session_data["resume"]["data"] = session.analysis_results["parsed_resume"]
         
         # Add document information if requested
-        if include_documents and session.metadata and "documents" in session.metadata:
-            documents = session.metadata["documents"]
+        if include_documents and session.analysis_results and "documents" in session.analysis_results:
+            documents = session.analysis_results["documents"]
             session_data["documents"] = [
                 {
                     "id": doc["id"],
@@ -206,8 +206,8 @@ async def get_session(
             session_data["document_count"] = len(documents)
         
         # Add workflow step details
-        if session.metadata and "workflow_steps" in session.metadata:
-            session_data["workflow_steps"] = session.metadata["workflow_steps"]
+        if session.analysis_results and "workflow_steps" in session.analysis_results:
+            session_data["workflow_steps"] = session.analysis_results["workflow_steps"]
         
         return JSONResponse(content=session_data)
         
@@ -254,19 +254,19 @@ async def update_session(
             session.job_description = request.job_description
             
             # Update workflow step
-            if session.metadata:
-                session.metadata["workflow_steps"]["job_description_analyzed"] = True
-                session.metadata["updated_at"] = datetime.now().isoformat()
+            if session.analysis_results:
+                session.analysis_results["workflow_steps"]["job_description_analyzed"] = True
+                session.analysis_results["updated_at"] = datetime.now().isoformat()
         
         # Update metadata
         if request.metadata:
-            session.metadata = session.metadata or {}
-            session.metadata.update(request.metadata)
+            session.analysis_results = session.analysis_results or {}
+            session.analysis_results.update(request.metadata)
         
         # Update status
         if request.status:
-            session.metadata = session.metadata or {}
-            session.metadata["status"] = request.status
+            session.analysis_results = session.analysis_results or {}
+            session.analysis_results["status"] = request.status
         
         db.commit()
         
@@ -330,9 +330,9 @@ async def delete_session(
         ).delete()
         
         # Cleanup documents if requested
-        if cleanup_documents and session.metadata and "documents" in session.metadata:
+        if cleanup_documents and session.analysis_results and "documents" in session.analysis_results:
             # In a real implementation, you'd delete files from storage
-            logger.info(f"Would cleanup {len(session.metadata['documents'])} documents for session {session_id}")
+            logger.info(f"Would cleanup {len(session.analysis_results['documents'])} documents for session {session_id}")
         
         # Delete session
         db.delete(session)
@@ -389,10 +389,10 @@ async def list_sessions(
         
         # Apply filters
         if status:
-            query = query.filter(SessionModel.metadata.contains({"status": status}))
+            query = query.filter(SessionModel.analysis_results.contains({"status": status}))
         
         if company:
-            query = query.filter(SessionModel.metadata.contains({"company_name": company}))
+            query = query.filter(SessionModel.analysis_results.contains({"company_name": company}))
         
         # Get total count
         total_count = query.count()
@@ -405,13 +405,13 @@ async def list_sessions(
         for session in sessions:
             session_data = {
                 "session_id": session.session_id,
-                "company_name": session.metadata.get("company_name") if session.metadata else None,
-                "status": session.metadata.get("status", "active") if session.metadata else "active",
+                "company_name": session.analysis_results.get("company_name") if session.analysis_results else None,
+                "status": session.analysis_results.get("status", "active") if session.analysis_results else "active",
                 "created_at": session.created_at.isoformat(),
                 "updated_at": session.updated_at.isoformat(),
                 "progress": _calculate_workflow_progress(session),
-                "has_resume": bool(session.metadata and "parsed_resume" in session.metadata),
-                "document_count": len(session.metadata.get("documents", [])) if session.metadata else 0
+                "has_resume": bool(session.analysis_results and "parsed_resume" in session.analysis_results),
+                "document_count": len(session.analysis_results.get("documents", [])) if session.analysis_results else 0
             }
             session_list.append(session_data)
         
@@ -467,16 +467,16 @@ async def update_session_progress(
             )
         
         # Update session progress in metadata
-        session.metadata = session.metadata or {}
-        session.metadata["current_step"] = progress_update.step
-        session.metadata["progress_percentage"] = progress_update.progress_percentage
-        session.metadata["last_progress_update"] = datetime.now().isoformat()
+        session.analysis_results = session.analysis_results or {}
+        session.analysis_results["current_step"] = progress_update.step
+        session.analysis_results["progress_percentage"] = progress_update.progress_percentage
+        session.analysis_results["last_progress_update"] = datetime.now().isoformat()
         
         if progress_update.message:
-            session.metadata["progress_message"] = progress_update.message
+            session.analysis_results["progress_message"] = progress_update.message
         
         if progress_update.metadata:
-            session.metadata.update(progress_update.metadata)
+            session.analysis_results.update(progress_update.metadata)
         
         db.commit()
         
@@ -567,7 +567,7 @@ async def websocket_session_updates(websocket: WebSocket, session_id: str):
 # Helper functions
 def _calculate_workflow_progress(session: SessionModel) -> Dict[str, Any]:
     """Calculate workflow progress for a session"""
-    if not session.metadata or "workflow_steps" not in session.metadata:
+    if not session.analysis_results or "workflow_steps" not in session.analysis_results:
         return {
             "percentage": 0,
             "current_step": "session_created",
@@ -575,7 +575,7 @@ def _calculate_workflow_progress(session: SessionModel) -> Dict[str, Any]:
             "total_steps": 6
         }
     
-    steps = session.metadata["workflow_steps"]
+    steps = session.analysis_results["workflow_steps"]
     completed_count = sum(1 for completed in steps.values() if completed)
     total_steps = len(steps)
     
